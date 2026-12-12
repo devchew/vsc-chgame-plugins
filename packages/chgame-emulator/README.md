@@ -65,7 +65,7 @@ IndexedDB.
 No build step: the extension is plain JavaScript.
 
 - Open this folder in VS Code and press <kbd>F5</kbd> (*Run Extension*).
-- Package: `npx @vscode/vsce package` → `code --install-extension chgame-emulator-0.1.0.vsix`
+- `npm install`, then package: `npm run package` → `code --install-extension chgame-emulator-<version>.vsix`
 - Update the bundled emulator to the newest release:
   `sh scripts/update-emulator.sh` (or `sh scripts/update-emulator.sh v1.3`).
   The bundled version is in `media/emulator/VERSION`.
@@ -76,3 +76,24 @@ No build step: the extension is plain JavaScript.
 | `media/player.js` | the page in the webview: starts the emulator, loads programs into it |
 | `media/player.css` | its look (VS Code theme colors) |
 | `media/emulator/` | the emulator's Emscripten web build (from its GitHub release) |
+
+## Releasing
+
+Releases are made with [Changesets](https://github.com/changesets/changesets):
+
+1. With a change worth a release note, run `npx changeset`, pick patch / minor / major,
+   write one line and commit the file it makes in `.changeset/`.
+2. On `main` the Release workflow opens (and keeps updating) a **Version Packages**
+   pull request that bumps `package.json` and writes `CHANGELOG.md`.
+3. Merging it tags `vX.Y.Z` and creates a GitHub Release with the `.vsix` attached.
+
+The workflow also publishes to a store when its token is set as a repository secret
+(Settings → Secrets and variables → Actions); without it that store is skipped:
+
+| Secret | Store | Token from |
+|---|---|---|
+| `VSCE_PAT` | VS Code Marketplace (publisher `devchew`) | an Azure DevOps personal access token, organization *All accessible organizations*, scope *Marketplace → Manage*; the publisher is created at https://marketplace.visualstudio.com/manage |
+| `OVSX_PAT` | Open VSX (VSCodium, Cursor, Windsurf…) | https://open-vsx.org/user-settings/tokens; create the namespace once with `npx ovsx create-namespace devchew -p <token>` |
+
+The repository needs *Settings → Actions → General → Allow GitHub Actions to create
+and approve pull requests* switched on for the Version Packages PR.

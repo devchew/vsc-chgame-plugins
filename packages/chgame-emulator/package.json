@@ -3,6 +3,7 @@
   "displayName": "CHGame Emulator",
   "description": "Run CHGame (CH32X035 RISC-V handheld) games inside VS Code, with auto-reload after every build. Based on joyrider3774/chgame_emulator.",
   "version": "0.1.0",
+  "private": true,
   "publisher": "devchew",
   "author": "github.com/devchew",
   "license": "MIT",
@@ -71,11 +72,17 @@
     }
   },
   "scripts": {
-    "package:vsix": "npx @vscode/vsce package --no-dependencies",
+    "changeset": "changeset",
+    "package": "vsce package --no-dependencies",
+    "release": "changeset publish",
     "update-emulator": "sh scripts/update-emulator.sh"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/devchew/vsc-chgame-emulator"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@vscode/vsce": "^4.1.1"
   }
 }

@@ -1,0 +1,7 @@
+# chgame-emulator
+
+## 0.1.0
+
+### Minor Changes
+
+- First release: CHGame games in a VS Code panel, using the WebAssembly build of joyrider3774/chgame_emulator v1.3, reloaded whenever the build output changes. The program comes from the explorer context menu, `rom_path` in `chgame.ini`, or the newest Arduino / PlatformIO build.

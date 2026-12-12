@@ -2,3 +2,7 @@
 .gitignore
 scripts/**
 *.vsix
+.github/**
+node_modules/**
+.changeset/**
+package-lock.json

@@ -1,0 +1,57 @@
+# Releases with Changesets (see .changeset/README.md):
+#
+#  - pending changesets on main  -> a "Version Packages" PR (version bump + CHANGELOG)
+#  - that PR merged              -> tag vX.Y.Z, GitHub Release with the .vsix,
+#                                   and the stores whose token is set
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+
+      - id: changesets
+        uses: changesets/action@v2
+        with:
+          publish-script: npm run release
+          commit-message: Version Packages
+          pr-title: Version Packages
+
+      - name: Attach the .vsix to the release
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          npm run package -- --out chgame-emulator-$VERSION.vsix
+          gh release upload "v$VERSION" chgame-emulator-$VERSION.vsix
+          echo "VSIX=chgame-emulator-$VERSION.vsix" >> "$GITHUB_ENV"
+
+      - name: Publish to VS Code Marketplace
+        if: steps.changesets.outputs.published == 'true' && env.VSCE_PAT != ''
+        run: npx vsce publish --no-dependencies --packagePath "$VSIX"
+
+      - name: Publish to Open VSX
+        if: steps.changesets.outputs.published == 'true' && env.OVSX_PAT != ''
+        run: npx --yes ovsx publish "$VSIX" --pat "$OVSX_PAT"
