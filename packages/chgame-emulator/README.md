@@ -87,13 +87,17 @@ Releases are made with [Changesets](https://github.com/changesets/changesets):
    pull request that bumps `package.json` and writes `CHANGELOG.md`.
 3. Merging it tags `vX.Y.Z` and creates a GitHub Release with the `.vsix` attached.
 
-The workflow also publishes to a store when its token is set as a repository secret
-(Settings → Secrets and variables → Actions); without it that store is skipped:
+It also publishes to the stores:
 
-| Secret | Store | Token from |
-|---|---|---|
-| `VSCE_PAT` | VS Code Marketplace (publisher `devchew`) | an Azure DevOps personal access token, organization *All accessible organizations*, scope *Marketplace → Manage*; the publisher is created at https://marketplace.visualstudio.com/manage |
-| `OVSX_PAT` | Open VSX (VSCodium, Cursor, Windsurf…) | https://open-vsx.org/user-settings/tokens; create the namespace once with `npx ovsx create-namespace devchew -p <token>` |
+- **VS Code Marketplace** with [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+  (`vsce publish --oidc`, no token): the publisher `devchew` has a Trusted Publishing policy
+  for `devchew/vsc-chgame-emulator`, workflow `release.yml`, no environment.
+- **Open VSX** (VSCodium, Cursor, Windsurf…) when the `OVSX_PAT` secret is set: a token from
+  https://open-vsx.org/user-settings/tokens; create the namespace once with
+  `npx ovsx create-namespace devchew -p <token>`.
+
+*Actions → Release → Run workflow* publishes the current version to the stores again
+(a version already there is skipped), e.g. after a failed publish.
 
 The repository needs *Settings → Actions → General → Allow GitHub Actions to create
 and approve pull requests* switched on for the Version Packages PR.
