@@ -3,6 +3,7 @@
 
 const vscode = require("vscode");
 const path = require("path");
+const fs = require("fs");
 
 const VIEW_TYPE = "chgameEmulator";
 const CONFIG_FILE = "chgame.ini";
@@ -12,6 +13,22 @@ const BOARDS = ["rev1", "rev0"];
 // Where builds land when nothing is configured: Arduino IDE / arduino-cli
 // "Export compiled binary" (build/<fqbn>/<sketch>.ino.bin) and PlatformIO.
 const AUTODETECT_GLOB = "{**/*.ino.bin,**/.pio/build/*/firmware.bin}";
+
+const EMULATOR_REPO = "https://github.com/joyrider3774/chgame_emulator";
+
+/**
+ * The bundled emulator's release tag, e.g. "v1.3", from media/emulator/VERSION
+ * (written by scripts/update-emulator.sh and the Update emulator workflow).
+ * @param {vscode.Uri} extensionUri
+ */
+function emulatorVersion(extensionUri) {
+  try {
+    const v = fs.readFileSync(path.join(extensionUri.fsPath, "media", "emulator", "VERSION"), "utf8").trim();
+    return /^[\w.\-]+$/.test(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** @type {EmulatorPanel | undefined} */
 let current;
@@ -350,6 +367,9 @@ class EmulatorPanel {
     const webview = this.panel.webview;
     const media = vscode.Uri.joinPath(this.context.extensionUri, "media");
     const asUri = (/** @type {string[]} */ ...p) => webview.asWebviewUri(vscode.Uri.joinPath(media, ...p)).toString();
+    const version = emulatorVersion(this.context.extensionUri);
+    const versionLabel = version ? ` ${version}` : "";
+    const versionUrl = version ? `${EMULATOR_REPO}/releases/tag/${version}` : EMULATOR_REPO;
     const nonce = [...Array(32)].map(() => Math.random().toString(36)[2]).join("");
     const csp = [
       "default-src 'none'",
@@ -379,7 +399,7 @@ class EmulatorPanel {
     <option value="rev1">Rev1 / Rev 1.5</option>
     <option value="rev0">Rev0</option>
   </select>
-  <span id="status">Starting the emulator…</span>
+  <span id="status">Starting the emulator${versionLabel}…</span>
 </div>
 <div id="stage">
   <canvas id="canvas" tabindex="0"></canvas>
@@ -387,7 +407,7 @@ class EmulatorPanel {
 </div>
 <input id="file" type="file" accept=".bin,.chg,.chgame,.hex,.elf" hidden>
 <details id="controls">
-  <summary>Controls</summary>
+  <summary>Controls <span class="version">· emulator${versionLabel}</span></summary>
   <div class="grid">
     <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> / <kbd>WASD</kbd></span><span>D-pad</span>
     <span><kbd>X</kbd> / <kbd>Space</kbd></span><span>A</span>
@@ -403,7 +423,7 @@ class EmulatorPanel {
     <span><kbd>F9</kbd></span><span>Stats overlay</span>
     <span><kbd>+</kbd> / <kbd>-</kbd></span><span>Volume</span>
   </div>
-  <p class="credits">Powered by <a href="https://github.com/joyrider3774/chgame_emulator">joyrider3774/chgame_emulator</a> (MIT).
+  <p class="credits">Powered by <a href="${versionUrl}">joyrider3774/chgame_emulator${versionLabel}</a> (MIT).
   Click the screen first so it gets the keyboard.</p>
 </details>
 <script nonce="${nonce}">window.CHGAME = { wasmUrl: ${JSON.stringify(asUri("emulator", "CHGame_Emulator.wasm"))} };</script>
