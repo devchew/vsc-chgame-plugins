@@ -308,7 +308,11 @@ class EmulatorPanel {
       type: "load",
       name: path.basename(uri.fsPath),
       label: vscode.workspace.asRelativePath(uri),
-      data,
+      // readFile gives a Node Buffer. VS Code's postMessage only transfers
+      // typed arrays whose constructor.name is exactly "Uint8Array" etc.: a
+      // Buffer goes through JSON as {type:"Buffer",data:[...]} and arrives
+      // as an empty file. A plain Uint8Array copy is transferred as bytes.
+      data: new Uint8Array(data),
       board,
       pinnedRom,
     });

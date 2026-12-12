@@ -79,6 +79,18 @@
 
   // ---- messages from the extension ----
 
+  // The program's bytes as they arrive: a Uint8Array normally, but take a
+  // JSON-serialized Node Buffer ({type:"Buffer",data:[...]}), a plain array
+  // or an ArrayBuffer too
+  function toBytes(d) {
+    if (!d) return new Uint8Array(0);
+    if (d instanceof Uint8Array) return d;
+    if (d instanceof ArrayBuffer || ArrayBuffer.isView(d)) return new Uint8Array(d.buffer || d, d.byteOffset || 0, d.byteLength);
+    if (Array.isArray(d)) return new Uint8Array(d);
+    if (Array.isArray(d.data)) return new Uint8Array(d.data);
+    return new Uint8Array(0);
+  }
+
   window.addEventListener("message", function (ev) {
     var m = ev.data;
     if (!m || typeof m !== "object") return;
@@ -86,7 +98,12 @@
       if (m.board) { boardSel.value = m.board; saveState({ board: m.board }); }
       saveState({ pinnedRom: m.pinnedRom });
       configBtn.hidden = !m.pinnedRom;
-      start(m.name, new Uint8Array(m.data), m.label);
+      var bytes = toBytes(m.data);
+      if (!bytes.length) {
+        setStatus("Got an empty file for " + (m.label || m.name), true);
+        return;
+      }
+      start(m.name, bytes, m.label);
     } else if (m.type === "noRom") {
       saveState({ pinnedRom: m.pinnedRom });
       configBtn.hidden = !m.pinnedRom;
