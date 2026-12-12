@@ -1,0 +1,88 @@
+# Once a day: when joyrider3774/chgame_emulator has a newer release than
+# media/emulator/VERSION, open a pull request that bundles its web build,
+# with a changeset so merging it leads to a new extension release.
+name: Update emulator
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: joyrider3774/chgame_emulator
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: check
+        name: Look for a newer emulator release
+        run: |
+          CURRENT=$(cat media/emulator/VERSION)
+          LATEST=$(gh release view --repo "$UPSTREAM" --json tagName --jq .tagName)
+          echo "bundled $CURRENT, latest $LATEST"
+          BRANCH="update-emulator/$LATEST"
+          if [ "$LATEST" = "$CURRENT" ]; then
+            echo "up to date"
+          elif git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            echo "$BRANCH already exists: its pull request is open (or was closed on purpose)"
+          else
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Bundle the new web build
+        if: steps.check.outputs.update == 'true'
+        run: sh scripts/update-emulator.sh "${{ steps.check.outputs.latest }}"
+
+      - name: Open the pull request
+        if: steps.check.outputs.update == 'true'
+        env:
+          CURRENT: ${{ steps.check.outputs.current }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          BRANCH: ${{ steps.check.outputs.branch }}
+        run: |
+          # the page calls these: a build without one of them would break the extension
+          MISSING=""
+          for f in _chg_web_load _chg_web_set_board; do
+            grep -q "$f" media/emulator/CHGame_Emulator.js || MISSING="$MISSING $f"
+          done
+
+          cat > ".changeset/update-emulator-$LATEST.md" <<EOF
+          ---
+          "chgame-emulator": patch
+          ---
+
+          Bundle CHGame emulator $LATEST ([release notes](https://github.com/$UPSTREAM/releases/tag/$LATEST)).
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add media/emulator .changeset
+          git commit -m "Bundle CHGame emulator $LATEST"
+          git push origin "$BRANCH"
+
+          {
+            echo "Updates the bundled emulator from **$CURRENT** to **$LATEST**: https://github.com/$UPSTREAM/releases/tag/$LATEST"
+            echo
+            if [ -n "$MISSING" ]; then
+              echo "> [!WARNING]"
+              echo "> The new build no longer exports$MISSING, which media/player.js calls. The extension would break with it as it is."
+            else
+              echo "The new build still exports \`chg_web_load\` and \`chg_web_set_board\`, which the extension calls."
+            fi
+            echo
+            echo "Check it before merging: install the \`.vsix\` built from this branch (\`npm ci && npm run package\`) and run a game."
+            echo "Merging adds a changeset, so the next Version Packages PR releases it."
+          } > body.md
+          gh pr create --base main --head "$BRANCH" \
+            --title "Bundle CHGame emulator $LATEST" --body-file body.md

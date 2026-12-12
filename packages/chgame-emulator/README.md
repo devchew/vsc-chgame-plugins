@@ -69,6 +69,8 @@ No build step: the extension is plain JavaScript.
 - Update the bundled emulator to the newest release:
   `sh scripts/update-emulator.sh` (or `sh scripts/update-emulator.sh v1.3`).
   The bundled version is in `media/emulator/VERSION`.
+  The *Update emulator* workflow does this daily on its own: when there is a new
+  release it opens a pull request with the new build and a changeset.
 
 | File | |
 |---|---|
