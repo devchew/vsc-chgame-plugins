@@ -1,0 +1,81 @@
+{
+  "name": "chgame-emulator",
+  "displayName": "CHGame Emulator",
+  "description": "Run CHGame (CH32X035 RISC-V handheld) games inside VS Code, with auto-reload after every build. Based on joyrider3774/chgame_emulator.",
+  "version": "0.1.0",
+  "publisher": "devchew",
+  "author": "github.com/devchew",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "chgame",
+    "ch32",
+    "risc-v",
+    "emulator",
+    "arduino"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onWebviewPanel:chgameEmulator"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "chgame-emulator.openEmulator",
+        "title": "Open CHGame Emulator",
+        "category": "CHGame"
+      },
+      {
+        "command": "chgame-emulator.openFile",
+        "title": "Open in CHGame Emulator",
+        "category": "CHGame"
+      },
+      {
+        "command": "chgame-emulator.reload",
+        "title": "Reload Game in CHGame Emulator",
+        "category": "CHGame"
+      },
+      {
+        "command": "chgame-emulator.generateConfig",
+        "title": "Generate CHGame Emulator Config (chgame.ini)",
+        "category": "CHGame"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "chgame-emulator.openFile",
+          "when": "resourceExtname =~ /^\\.(bin|hex|elf|chg|chgame)$/i",
+          "group": "navigation@90"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "chgame-emulator.openFile",
+          "when": "resourceExtname =~ /^\\.(bin|hex|elf|chg|chgame)$/i"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "chgame-emulator.reload",
+          "when": "chgameEmulator.open"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "package:vsix": "npx @vscode/vsce package --no-dependencies",
+    "update-emulator": "sh scripts/update-emulator.sh"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devchew/vsc-chgame-emulator"
+  }
+}
