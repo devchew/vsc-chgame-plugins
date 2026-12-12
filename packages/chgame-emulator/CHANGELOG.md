@@ -1,5 +1,11 @@
 # chgame-emulator
 
+## 0.1.1
+
+### Patch Changes
+
+- a43972e: Show the bundled emulator version in the panel, linked to its release notes.
+
 ## 0.1.0
 
 ### Minor Changes
