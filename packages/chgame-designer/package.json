@@ -1,0 +1,189 @@
+{
+  "name": "chgame-designer",
+  "displayName": "CHGame UI Designer",
+  "description": "Draw CHGame (CH32X035 RISC-V handheld) screens and sprites in VS Code: .chgscr scenes become gfx_* drawing code, .chgspr sprites become C headers.",
+  "version": "0.0.0",
+  "private": true,
+  "publisher": "devchew",
+  "author": "github.com/devchew",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "chgame",
+    "ch32",
+    "risc-v",
+    "sprite",
+    "pixel art",
+    "ui designer",
+    "arduino",
+    "platformio"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:**/*.chgspr",
+    "workspaceContains:**/*.chgscr"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "chgame.sceneEditor",
+        "displayName": "CHGame Scene Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.chgscr"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "chgame.spriteEditor",
+        "displayName": "CHGame Sprite Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.chgspr"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "languages": [
+      {
+        "id": "json",
+        "extensions": [
+          ".chgscr",
+          ".chgspr"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "chgame-designer.newScene",
+        "title": "New Scene",
+        "category": "CHGame",
+        "icon": "$(add)"
+      },
+      {
+        "command": "chgame-designer.newSprite",
+        "title": "New Sprite",
+        "category": "CHGame",
+        "icon": "$(add)"
+      },
+      {
+        "command": "chgame-designer.importPng",
+        "title": "Import PNG as Sprite",
+        "category": "CHGame"
+      },
+      {
+        "command": "chgame-designer.regenerateSprites",
+        "title": "Regenerate Sprite Headers",
+        "category": "CHGame",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "chgame-designer.exportScene",
+        "title": "Export Scene Header",
+        "category": "CHGame",
+        "icon": "$(export)"
+      },
+      {
+        "command": "chgame-designer.renameSprite",
+        "title": "Rename Sprite",
+        "category": "CHGame"
+      },
+      {
+        "command": "chgame-designer.openConfig",
+        "title": "Open Config (chgame.ini)",
+        "category": "CHGame"
+      },
+      {
+        "command": "chgame-designer.showLog",
+        "title": "Show Designer Output",
+        "category": "CHGame"
+      }
+    ],
+    "menus": {
+      "file/newFile": [
+        {
+          "command": "chgame-designer.newScene",
+          "group": "file"
+        },
+        {
+          "command": "chgame-designer.newSprite",
+          "group": "file"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "chgame-designer.newScene",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@91"
+        },
+        {
+          "command": "chgame-designer.newSprite",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@92"
+        },
+        {
+          "command": "chgame-designer.importPng",
+          "when": "explorerResourceIsFolder || resourceExtname == .png",
+          "group": "navigation@93"
+        },
+        {
+          "command": "chgame-designer.exportScene",
+          "when": "resourceExtname == .chgscr",
+          "group": "navigation@94"
+        },
+        {
+          "command": "chgame-designer.renameSprite",
+          "when": "resourceExtname == .chgspr",
+          "group": "7_modification@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "chgame-designer.exportScene",
+          "when": "activeCustomEditorId == chgame.sceneEditor",
+          "group": "navigation"
+        },
+        {
+          "command": "chgame-designer.regenerateSprites",
+          "when": "activeCustomEditorId == chgame.spriteEditor",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "chgame-designer.renameSprite",
+          "when": "activeCustomEditorId == chgame.spriteEditor"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "test": "node --test",
+    "package": "vsce package --no-dependencies --baseContentUrl https://github.com/devchew/vsc-chgame-plugins/blob/main/packages/chgame-designer --baseImagesUrl https://github.com/devchew/vsc-chgame-plugins/raw/main/packages/chgame-designer"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devchew/vsc-chgame-plugins",
+    "directory": "packages/chgame-designer"
+  },
+  "homepage": "https://github.com/devchew/vsc-chgame-plugins/tree/main/packages/chgame-designer#readme",
+  "bugs": {
+    "url": "https://github.com/devchew/vsc-chgame-plugins/issues"
+  },
+  "devDependencies": {
+    "@chgame/config": "workspace:*",
+    "esbuild": "^0.28.2"
+  }
+}

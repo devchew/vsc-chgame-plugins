@@ -197,6 +197,15 @@ importers:
 
   packages/chgame-config: {}
 
+  packages/chgame-designer:
+    devDependencies:
+      '@chgame/config':
+        specifier: workspace:*
+        version: link:../chgame-config
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
   packages/chgame-emulator:
     devDependencies:
       '@chgame/config':
