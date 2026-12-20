@@ -1,5 +1,4 @@
 ---
-"@chgame/config": patch
 "chgame-designer": patch
 ---
 
