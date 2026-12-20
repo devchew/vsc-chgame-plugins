@@ -152,6 +152,26 @@ exports.run = async function run() {
       check(names.includes("btn_a.h") && names.includes("sprites.h") && names.length > 20, names.join(", "));
       check(read("DiamondMine/src/sprites/btn_a.h").includes('#include "sprites.h"'), "no include");
     });
+
+    await step("no chgame.ini: the chgame.* settings stand in", async () => {
+      const conf = vscode.workspace.getConfiguration("chgame");
+      await conf.update("palette", "sprites/diamond-mine.hex", vscode.ConfigurationTarget.Workspace);
+      await conf.update("sprites.output", "DiamondMine/src/sprites", vscode.ConfigurationTarget.Workspace);
+      await conf.update("sprites.layout", "single", vscode.ConfigurationTarget.Workspace);
+      fs.renameSync(path.join(ws, "chgame.ini"), path.join(ws, "chgame.ini.off"));
+      await sleep(1500);
+      await vscode.commands.executeCommand("chgame-designer.regenerateSprites");
+      const names = fs.readdirSync(path.join(ws, "DiamondMine/src/sprites"));
+      check(names.length === 1 && names[0] === "sprites.h", names.join(", "));
+      check(read("DiamondMine/src/sprites/sprites.h").includes("sprites/diamond-mine.hex"), "palette from the setting");
+    });
+
+    await step("Generate chgame.ini: every section, values from the settings", async () => {
+      await vscode.commands.executeCommand("chgame-designer.generateConfig");
+      const ini = read("chgame.ini");
+      for (const s of ["[emulator]", "[sprites]", "[scenes]", "palette=sprites/diamond-mine.hex", "output=DiamondMine/src/sprites", "layout=single"])
+        check(ini.includes(s), `no ${s} in\n${ini}`);
+    });
   } catch (e) {
     steps.push({ name: "suite", ok: false, detail: String(e && e.stack || e) });
   }

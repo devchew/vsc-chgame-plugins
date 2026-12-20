@@ -18,10 +18,11 @@ as with any file; *Reopen Editor With… → Text Editor* shows the JSON.
 
 ## Getting started
 
-1. **CHGame: Generate Config (chgame.ini)** creates `chgame.ini` in the workspace root.
-   When there is one already (say, from the emulator), it offers to add only what the
-   designer needs and the file lacks (the `[sprites]` and `[scenes]` sections, missing
-   keys) and leaves the rest of the file as it is. Set `palette=` (a [Lospec](https://lospec.com/palette-list) `.hex` file, 16 RGB444
+1. **CHGame: Generate chgame.ini (UI Designer)** creates `chgame.ini` in the workspace
+   root, with every section of every CHGame extension (the emulator's *Generate
+   chgame.ini (Emulator)* does exactly the same: run either, once). When there is one
+   already, it offers to add the sections and keys it lacks and leaves the rest of the
+   file as it is. Set `palette=` (a [Lospec](https://lospec.com/palette-list) `.hex` file, 16 RGB444
    colours, index 15 transparent) and `[sprites] output=` (where the headers go).
 2. **CHGame: New Sprite** / **CHGame: New Scene** (also *File → New File…* and the
    Explorer's context menu on a folder).
@@ -52,6 +53,20 @@ export_on_save=true               ; false: only the Export button / command writ
 ```
 
 Editors pick up a change of `chgame.ini` at once.
+
+### Without chgame.ini
+
+The file is optional. A key it does not set (or every key, when there is no file) comes
+from the VS Code settings `chgame.*` (user or workspace), then from the defaults:
+
+| chgame.ini | setting | default |
+|---|---|---|
+| `palette` | `chgame.palette` | the project's only palette `.hex`, else greys |
+| `chgfx_path` | `chgame.chgfxPath` | Arduino15, PlatformIO, `lib/` |
+| `[sprites] dir` / `output` / `layout` / `header` | `chgame.sprites.*` | `sprites` / none: no headers / `groups` / `sprites.h` |
+| `[scenes] dir` / `output` / `export_on_save` | `chgame.scenes.dir` / `.output` / `.exportOnSave` | `scenes` / next to the `.chgscr` / on |
+
+Generating `chgame.ini` writes the values of these settings into it.
 
 ## Sprites
 
@@ -111,7 +126,7 @@ in the project.
 | CHGame: Regenerate Sprite Headers | writes every sprite header again |
 | CHGame: Export Scene Header | writes the scene's header now |
 | CHGame: Rename Sprite | renames the file, and the sprite in the scenes |
-| CHGame: Generate Config (chgame.ini) | creates it with every section, or adds what the designer needs to the one there is |
+| CHGame: Generate chgame.ini (UI Designer) | creates it with every section, or adds what is missing to the one there is |
 | CHGame: Show Designer Output | what was written, and why something was not |
 
 ## Development

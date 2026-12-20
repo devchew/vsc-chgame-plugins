@@ -345,12 +345,8 @@ async function newScene(projects, uri) {
 /** @param {Projects} projects */
 async function generateProjectConfig(projects) {
   const p = await pickProject(projects);
-  if (!p) return;
-  // the designer's own sections and the shared keys; [emulator] only in a new file
-  await generateConfig(vscode, p.folder.uri, {
-    sections: ["", "sprites", "scenes"],
-    opts: async () => ({ palette: await p.guessPalette() }),
-  });
+  // every section, for every CHGame extension: the same as the emulator's command
+  if (p) await generateConfig(vscode, p.folder.uri);
 }
 
 // ---------------------------------------------------------------------------

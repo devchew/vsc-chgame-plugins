@@ -100,7 +100,7 @@
       },
       {
         "command": "chgame-designer.generateConfig",
-        "title": "Generate Config (chgame.ini)",
+        "title": "Generate chgame.ini (UI Designer)",
         "category": "CHGame"
       },
       {
@@ -165,6 +165,75 @@
           "when": "activeCustomEditorId == chgame.spriteEditor"
         }
       ]
+    },
+    "configuration": {
+      "title": "CHGame UI Designer",
+      "properties": {
+        "chgame.palette": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The sprites' palette (a Lospec `.hex`), when `chgame.ini` does not set `palette`. Empty: the project's only palette-like `.hex`, else greys."
+        },
+        "chgame.chgfxPath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The CHGfx library sources (for its fonts), when `chgame.ini` does not set `chgfx_path`. Empty: looked for in Arduino15, PlatformIO and `lib/`."
+        },
+        "chgame.sprites.dir": {
+          "type": "string",
+          "default": "sprites",
+          "scope": "resource",
+          "markdownDescription": "Where *New Sprite* puts `.chgspr` files, when `chgame.ini` has no `[sprites] dir`."
+        },
+        "chgame.sprites.output": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The folder for the sprite headers, when `chgame.ini` has no `[sprites] output`. Empty: no headers are written."
+        },
+        "chgame.sprites.layout": {
+          "type": "string",
+          "default": "groups",
+          "scope": "resource",
+          "markdownDescription": "The layout of the sprite headers, when `chgame.ini` has no `[sprites] layout`.",
+          "enum": [
+            "groups",
+            "single",
+            "files"
+          ],
+          "enumDescriptions": [
+            "one header a group",
+            "everything in the main header",
+            "one header a sprite"
+          ]
+        },
+        "chgame.sprites.header": {
+          "type": "string",
+          "default": "sprites.h",
+          "scope": "resource",
+          "markdownDescription": "The main sprite header (palette, `SPRITE_TRANSPARENT`), when `chgame.ini` has no `[sprites] header`."
+        },
+        "chgame.scenes.dir": {
+          "type": "string",
+          "default": "scenes",
+          "scope": "resource",
+          "markdownDescription": "Where *New Scene* puts `.chgscr` files, when `chgame.ini` has no `[scenes] dir`."
+        },
+        "chgame.scenes.output": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The folder for the scene headers, when `chgame.ini` has no `[scenes] output`. Empty: next to the `.chgscr`."
+        },
+        "chgame.scenes.exportOnSave": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Write the scene's header on every save, when `chgame.ini` has no `[scenes] export_on_save`."
+        }
+      }
     }
   },
   "scripts": {

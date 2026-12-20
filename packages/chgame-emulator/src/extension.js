@@ -129,15 +129,8 @@ async function generateConfig() {
     vscode.window.showErrorMessage("Open a folder first.");
     return;
   }
-  // the emulator's section and the shared keys; the other sections only in a new file.
-  // An old rom_path at the top of the file moves into [emulator].
-  await ini.generateConfig(vscode, folder.uri, {
-    sections: ["", "emulator"],
-    opts: async () => {
-      const detected = await autodetectRom();
-      return { romPath: detected ? vscode.workspace.asRelativePath(detected, false) : undefined };
-    },
-  });
+  // every section, for every CHGame extension: the same as the UI Designer's command
+  await ini.generateConfig(vscode, folder.uri);
 }
 
 // ---------------------------------------------------------------------------

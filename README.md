@@ -37,9 +37,14 @@ output=src/ui/scenes
 export_on_save=true
 ```
 
-Each extension has a command that generates the file: in a workspace without one it
-writes every section, commented; when the file exists it adds only the sections and keys
-that extension needs and the file lacks, and leaves everything else as it is.
+The file is optional: a key it does not set comes from the VS Code setting of the same
+name (`chgame.palette`, `chgame.sprites.output`, `chgame.emulator.romPath`, ...), then
+from the extension's default.
+
+Each extension has a *Generate chgame.ini* command, and they all do the same: in a
+workspace without the file it writes every section, commented, with the values of the
+settings; when the file exists it adds the sections and keys it lacks and leaves
+everything else as it is. Running one of them is enough.
 See each extension's README for its keys.
 
 ## Setup

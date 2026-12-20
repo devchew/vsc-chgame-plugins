@@ -16,10 +16,10 @@ Inspired by [devchew/arducode](https://github.com/devchew/arducode).
   `.chgame` in the Explorer. That file is then watched and reloaded on change,
   until you click **Use project build** in the panel.
 - **CHGame: Reload Game in CHGame Emulator**, or **⟳ Reload** in the panel.
-- **CHGame: Generate CHGame Emulator Config** writes a `chgame.ini` with every section.
-  When the file exists it offers to add what the emulator needs and the file lacks
-  (`board`, the `[emulator]` section) and moves a `rom_path` from the top of an older
-  file into `[emulator]`; everything else in the file stays as it is.
+- **CHGame: Generate chgame.ini (Emulator)** writes a `chgame.ini` with every section
+  of every CHGame extension (the UI Designer's command does the same). When the file
+  exists it offers to add the sections and keys it lacks and moves a `rom_path` from the
+  top of an older file into `[emulator]`; everything else in the file stays as it is.
 - Drop a file from your file manager onto the screen (from VS Code's explorer,
   hold <kbd>Shift</kbd> while dropping) or press <kbd>F3</kbd> in the emulator
   to run a file once.
@@ -69,6 +69,10 @@ nothing on the other, as on the real hardware.
 
 Saves (EEPROM emulation) and the emulated microSD card are kept in the webview's
 IndexedDB.
+
+Without `chgame.ini` (or without these keys in it) the settings `chgame.emulator.romPath`
+and `chgame.board` are used; when they are empty too, the newest build in the workspace
+and the board picked in the panel.
 
 ## Development
 

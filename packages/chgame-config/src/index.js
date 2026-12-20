@@ -96,22 +96,83 @@ export function boardOf(ini) {
 }
 
 /**
- * chgame.ini of a workspace folder, parsed; empty when there is none.
+ * The VS Code settings that stand in for keys chgame.ini does not set (or for the whole
+ * file when there is none): "section.key" ("key" for the global ones) -> setting under
+ * "chgame.". Each extension contributes the settings of the keys it reads.
+ */
+export const SETTINGS = {
+  board: "board",
+  palette: "palette",
+  chgfx_path: "chgfxPath",
+  "emulator.rom_path": "emulator.romPath",
+  "sprites.dir": "sprites.dir",
+  "sprites.output": "sprites.output",
+  "sprites.layout": "sprites.layout",
+  "sprites.header": "sprites.header",
+  "scenes.dir": "scenes.dir",
+  "scenes.output": "scenes.output",
+  "scenes.export_on_save": "scenes.exportOnSave",
+};
+
+/**
+ * The settings, as ini keys: only those set to something (an empty string is unset).
+ * @param {typeof import("vscode")} vscode
+ * @param {import("vscode").Uri} folderUri
+ * @returns {Record<string, string>} "section.key" or "key" -> value
+ */
+export function settingValues(vscode, folderUri) {
+  const conf = vscode.workspace.getConfiguration("chgame", folderUri);
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const [id, name] of Object.entries(SETTINGS)) {
+    const v = conf.get(name);
+    if (v === undefined || v === null || v === "") continue;
+    out[id] = String(v);
+  }
+  return out;
+}
+
+/**
+ * Settings under what the file says: a key chgame.ini sets wins.
+ * @param {Ini} ini
+ * @param {Record<string, string>} values  from settingValues
+ * @returns {Ini}
+ */
+export function withDefaults(ini, values) {
+  /** @type {Ini} */
+  const out = { global: { ...ini.global }, sections: {} };
+  for (const [n, sec] of Object.entries(ini.sections)) out.sections[n] = { ...sec };
+  for (const [id, v] of Object.entries(values)) {
+    const dot = id.indexOf(".");
+    const sec = dot < 0 ? out.global : (out.sections[id.slice(0, dot)] ||= {});
+    const key = dot < 0 ? id : id.slice(dot + 1);
+    if (sec[key] === undefined) sec[key] = v;
+  }
+  return out;
+}
+
+/**
+ * chgame.ini of a workspace folder, parsed, with the chgame.* settings for what it
+ * does not set; only the settings when there is no file (exists: false).
  * @param {typeof import("vscode")} vscode
  * @param {import("vscode").Uri} folderUri
  * @returns {Promise<Ini & { exists: boolean }>}
  */
 export async function readConfig(vscode, folderUri) {
+  /** @type {Ini} */
+  let ini = { global: {}, sections: {} };
+  let exists = false;
   try {
     const raw = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folderUri, CONFIG_FILE));
-    return { ...parseIni(new TextDecoder().decode(raw)), exists: true };
-  } catch {
-    return { global: {}, sections: {}, exists: false };
-  }
+    ini = parseIni(new TextDecoder().decode(raw));
+    exists = true;
+  } catch { /* no file: the settings alone */ }
+  return { ...withDefaults(ini, settingValues(vscode, folderUri)), exists };
 }
 
 /**
- * Calls cb whenever chgame.ini of the folder is created, changed or deleted.
+ * Calls cb whenever chgame.ini of the folder is created, changed or deleted, or a
+ * chgame.* setting changes.
  * @param {typeof import("vscode")} vscode
  * @param {import("vscode").WorkspaceFolder | import("vscode").Uri} folder
  * @param {() => void} cb
@@ -122,11 +183,14 @@ export function watchConfig(vscode, folder, cb) {
   w.onDidChange(cb);
   w.onDidCreate(cb);
   w.onDidDelete(cb);
-  return w;
+  const folderUri = "uri" in folder ? folder.uri : folder;
+  const conf = vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration("chgame", folderUri)) cb(); });
+  return vscode.Disposable.from(w, conf);
 }
 
 /**
- * @typedef {{ romPath?: string, palette?: string }} TemplateOptions
+ * @typedef {{ romPath?: string, palette?: string, values?: Record<string, string> }} TemplateOptions
+ *   values: "section.key" / "key" -> value, over the template's own (the chgame.* settings)
  * @typedef {{ key: string, help: string[], value: (o: TemplateOptions) => string | undefined,
  *             fallback?: string, legacyGlobal?: boolean }} TemplateKey
  *   value undefined: the key is written commented out, with fallback as its example.
@@ -176,6 +240,11 @@ const BLOCKS = [
 /** The sections of the template, without the global keys. */
 export const SECTIONS = BLOCKS.filter((b) => b.section).map((b) => b.section);
 
+/** @param {string} section @param {TemplateKey} k @param {TemplateOptions} o */
+function valueOf(section, k, o) {
+  return o.values?.[section ? `${section}.${k.key}` : k.key] ?? k.value(o);
+}
+
 /** @param {TemplateKey} k @param {TemplateOptions} o @param {string} [value] */
 function renderKey(k, o, value = k.value(o)) {
   const line = value === undefined ? `# ${k.key}=${k.fallback ?? ""}` : `${k.key}=${value}`;
@@ -184,7 +253,7 @@ function renderKey(k, o, value = k.value(o)) {
 
 /** @param {TemplateBlock} b @param {TemplateOptions} o */
 function renderBlock(b, o) {
-  const keys = b.keys.map((k) => renderKey(k, o));
+  const keys = b.keys.map((k) => renderKey(k, o, valueOf(b.section, k, o)));
   // the global keys are spaced out, the keys of a section are not
   const body = b.section ? keys.flat() : keys.flatMap((k, i) => (i ? ["", ...k] : k));
   return [...(b.section ? [`[${b.section}]`] : []), ...body];
@@ -272,7 +341,7 @@ export function completeConfig(text, { sections, opts = {} }) {
     if (!has || !r) {
       // a new section at the end
       while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-      const block = b.keys.map((k) => renderKey(k, values, moved.get(`${b.section}.${k.key}`) ?? k.value(values)));
+      const block = b.keys.map((k) => renderKey(k, values, moved.get(`${b.section}.${k.key}`) ?? valueOf(b.section, k, values)));
       lines.push(...(lines.length ? [""] : []), `[${b.section}]`, ...block.flat());
       if (!moved.has(`${b.section}.rom_path`)) changes.push(`[${b.section}] section`);
       continue;
@@ -280,7 +349,7 @@ export function completeConfig(text, { sections, opts = {} }) {
     /** @type {string[]} */
     const add = [];
     for (const k of b.keys) {
-      const value = moved.get(`${b.section}.${k.key}`) ?? k.value(values);
+      const value = moved.get(`${b.section}.${k.key}`) ?? valueOf(b.section, k, values);
       if (has[k.key] !== undefined || value === undefined || findLine(r, k.key, true) >= 0) continue;
       add.push(...renderKey(k, values, value));
       if (!moved.has(`${b.section}.${k.key}`)) changes.push(b.section ? `[${b.section}] ${k.key}` : k.key);
@@ -294,22 +363,59 @@ export function completeConfig(text, { sections, opts = {} }) {
   return { text: lines.join(eol) + eol, changes };
 }
 
+/** A Lospec .hex palette: 1 to 16 lines of RRGGBB (Intel HEX firmware starts with ":"). */
+export function looksLikePalette(/** @type {string} */ text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  return lines.length > 0 && lines.length <= 16 && lines.every((l) => /^#?[0-9a-f]{6}$/i.test(l));
+}
+
+const EXCLUDE = "{**/node_modules/**,**/.git/**,**/.pio/libdeps/**}";
+const ROM_GLOB = "{**/*.ino.bin,**/.pio/build/*/firmware.bin}";
+
 /**
- * The "generate chgame.ini" command of an extension: creates the file from the template,
- * or, when there is one, offers to add what this extension needs and it lacks (see
- * completeConfig). Unsaved changes of an open chgame.ini are kept: the edit goes into
- * that document, then it is saved. Opens the file in the end.
+ * What a new chgame.ini can say from what is in the workspace: the newest build
+ * (rom_path) and the palette, when there is exactly one palette-like .hex.
  * @param {typeof import("vscode")} vscode
  * @param {import("vscode").Uri} folderUri
- * @param {{ sections: string[], opts?: () => Promise<TemplateOptions> | TemplateOptions }} want
+ * @returns {Promise<TemplateOptions>}
+ */
+export async function detectOptions(vscode, folderUri) {
+  const rel = (/** @type {import("vscode").Uri} */ u) => vscode.workspace.asRelativePath(u, false);
+  /** @type {TemplateOptions} */
+  const opts = { values: settingValues(vscode, folderUri) };
+  let best = -1;
+  for (const uri of await vscode.workspace.findFiles(new vscode.RelativePattern(folderUri, ROM_GLOB), EXCLUDE, 200)) {
+    if (/\.with_bootloader\.bin$/i.test(uri.path)) continue;
+    try {
+      const st = await vscode.workspace.fs.stat(uri);
+      if (st.mtime > best) { best = st.mtime; opts.romPath = rel(uri); }
+    } catch { /* gone */ }
+  }
+  const palettes = [];
+  for (const uri of await vscode.workspace.findFiles(new vscode.RelativePattern(folderUri, "**/*.hex"), EXCLUDE, 50)) {
+    try { if (looksLikePalette(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)))) palettes.push(rel(uri)); } catch { /* gone */ }
+  }
+  if (palettes.length === 1) opts.palette = palettes[0];
+  return opts;
+}
+
+/**
+ * The "Generate chgame.ini" command, the same in every CHGame extension: creates the
+ * file with every section, or, when there is one, offers to add every section and key
+ * it lacks (see completeConfig) - for all the extensions, so one run is enough.
+ * Values come from the chgame.* settings, then from what is in the workspace.
+ * Unsaved changes of an open chgame.ini are kept: the edit goes into that document,
+ * then it is saved. Opens the file in the end.
+ * @param {typeof import("vscode")} vscode
+ * @param {import("vscode").Uri} folderUri
  * @returns {Promise<"created" | "completed" | "complete" | "cancelled">}
  */
-export async function generateConfig(vscode, folderUri, want) {
+export async function generateConfig(vscode, folderUri) {
   const uri = vscode.Uri.joinPath(folderUri, CONFIG_FILE);
   const show = async () => vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
   let there = true;
   try { await vscode.workspace.fs.stat(uri); } catch { there = false; }
-  const opts = (await want.opts?.()) || {};
+  const opts = await detectOptions(vscode, folderUri);
   if (!there) {
     await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(configTemplate(opts)));
     await show();
@@ -317,10 +423,10 @@ export async function generateConfig(vscode, folderUri, want) {
     return "created";
   }
   const doc = await vscode.workspace.openTextDocument(uri);
-  const { text, changes } = completeConfig(doc.getText(), { sections: want.sections, opts });
+  const { text, changes } = completeConfig(doc.getText(), { sections: ["", ...SECTIONS], opts });
   if (!changes.length) {
     await show();
-    vscode.window.showInformationMessage(`${CONFIG_FILE} already has every setting.`);
+    vscode.window.showInformationMessage(`${CONFIG_FILE} already has every section.`);
     return "complete";
   }
   const ADD = "Add", OPEN = "Just Open";

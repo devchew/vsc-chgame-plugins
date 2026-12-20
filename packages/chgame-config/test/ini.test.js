@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseIni, section, bool, boardOf, configTemplate, completeConfig, SECTIONS } from "../src/index.js";
+import { parseIni, section, bool, boardOf, configTemplate, completeConfig, SECTIONS, withDefaults, looksLikePalette } from "../src/index.js";
 
 test("global keys before the first section, sections after", () => {
   const ini = parseIni(`board=rev1
@@ -95,4 +95,25 @@ test("completeConfig: a file that starts with a section, CRLF", () => {
   const r = completeConfig("[scenes]\r\ndir=ui\r\n", { sections: [""], opts: {} });
   assert.deepEqual(r.changes, ["board"]);
   assert.match(r.text, /^# board:.*\r\nboard=rev1\r\n\r\n\[scenes\]\r\ndir=ui\r\n$/);
+});
+
+test("withDefaults: the file wins, settings fill the rest", () => {
+  const ini = withDefaults(parseIni("palette=a.hex\n[sprites]\nlayout=single\n"),
+    { palette: "b.hex", board: "rev0", "sprites.layout": "files", "sprites.output": "src/s", "scenes.export_on_save": "false" });
+  assert.equal(ini.global.palette, "a.hex");
+  assert.equal(ini.global.board, "rev0");
+  assert.deepEqual(section(ini, "sprites"), { layout: "single", output: "src/s" });
+  assert.equal(bool(section(ini, "scenes").export_on_save, true), false);
+});
+
+test("template values from the settings", () => {
+  const ini = parseIni(configTemplate({ palette: "p.hex", values: { "sprites.output": "src/s", palette: "q.hex" } }));
+  assert.equal(ini.global.palette, "q.hex");
+  assert.equal(section(ini, "sprites").output, "src/s");
+});
+
+test("looksLikePalette", () => {
+  assert.ok(looksLikePalette("000000\nffffff\n"));
+  assert.ok(!looksLikePalette(":100000000C9434000C944A000C944A000C944A00B6\n"));
+  assert.ok(!looksLikePalette(""));
 });

@@ -3,7 +3,7 @@
 // A port of project_info() / load_sprites() / load_fonts() from server.py.
 import * as vscode from "vscode";
 import path from "node:path";
-import { readConfig, section, bool } from "@chgame/config";
+import { readConfig, section, bool, CONFIG_FILE } from "@chgame/config";
 import { parseSprite, displayFrames, SPRITE_EXT } from "./sprites/format.js";
 import { buildHeaders, writeHeaders, LAYOUTS } from "./sprites/headers.js";
 import { parsePalette, GREY_PALETTE, toHex } from "./sprites/palette.js";
@@ -101,6 +101,14 @@ export class Project {
   // ---------------------------------------------------------------- loading
   async load() {
     this.cfg = await readConfig(vscode, this.folder.uri);
+    if (!this.cfg.global.palette) {
+      // neither chgame.ini nor the settings: the project's only palette, if it has one
+      const guess = await this.guessPalette();
+      if (guess) {
+        this.cfg.global.palette = guess;
+        this.log.appendLine(`${this.folder.name}: palette ${guess} (found in the project; set palette= in ${CONFIG_FILE} to choose)`);
+      }
+    }
     await this.loadPalette();
     await Promise.all([this.loadSprites(), this.loadFonts()]);
     this.update();
@@ -116,7 +124,7 @@ export class Project {
     const p = (this.cfg.global.palette || "").trim();
     this.palette = GREY_PALETTE;
     if (!p) {
-      this.paletteError = "No palette: set palette= (a .hex file) at the top of chgame.ini. Sprites are shown in greys.";
+      this.paletteError = "No palette: set palette= (a .hex file) at the top of chgame.ini, or the chgame.palette setting. Sprites are shown in greys.";
       return;
     }
     try {
