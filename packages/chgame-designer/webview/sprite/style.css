@@ -1,0 +1,22 @@
+/* style.css - the sprite editor (from ui-designer/style.css). */
+.se-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.se-bar label { display: flex; align-items: center; gap: 4px; color: var(--dim); }
+.se-bar input[type=number] { width: 52px; }
+.se-bar code { font-family: var(--mono); }
+.se-main { flex: 1; display: grid; grid-template-columns: 230px 1fr 290px; min-height: 0; }
+.se-main[hidden] { display: none; }
+.se-left, .se-right { padding: 4px 10px 10px; overflow: auto; }
+.se-left { border-right: 1px solid var(--line); }
+.se-right { border-left: 1px solid var(--line); }
+.se-center { display: flex; flex-direction: column; min-width: 0; }
+.se-canvas-wrap { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 10px; }
+#seCanvas { image-rendering: pixelated; cursor: crosshair; outline: 1px solid var(--line); }
+#seCanvas:focus { outline-color: var(--accent); }
+.se-current { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.se-current .swatch { width: 28px; height: 28px; aspect-ratio: auto; cursor: default; }
+.swatch.active2 { box-shadow: 0 0 0 2px #66eeff inset; }
+.se-preview { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 6px; }
+.se-turn { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: var(--dim); }
+.se-frames { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.se-frame { display: flex; flex-direction: column; align-items: center; padding: 3px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; font-size: 10px; color: var(--dim); }
+.se-frame.active { border-color: var(--accent); color: var(--text); }

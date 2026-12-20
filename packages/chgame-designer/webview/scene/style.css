@@ -1,0 +1,65 @@
+/* style.css - the scene editor (from ui-designer/style.css). */
+header {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.logo { margin-right: 8px; }
+
+main { flex: 1; display: grid; grid-template-columns: 250px 1fr 330px; min-height: 0; }
+#left { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+#left section.fill { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#right { border-left: 1px solid var(--line); display: flex; flex-direction: column; padding-top: 8px; }
+
+#spriteSearch { width: 100%; margin-bottom: 6px; }
+.sprite-list { flex: 1; overflow: auto; }
+.sprite-group { font-size: 11px; color: var(--dim); margin: 8px 0 4px; }
+.sprite-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; }
+.sprite-item {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; cursor: grab;
+  font-size: 9px; color: var(--dim); overflow: hidden;
+}
+.sprite-item:hover { border-color: var(--accent); }
+.sprite-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sprite-item .edit {
+  position: absolute; top: 1px; right: 1px; padding: 0 4px; font-size: 11px; line-height: 16px;
+  opacity: 0; background: var(--panel);
+}
+.sprite-item:hover .edit { opacity: 1; }
+h2.with-btn { display: flex; align-items: center; gap: 6px; }
+h2.with-btn .hint { flex: 1; }
+h2.with-btn button { text-transform: none; letter-spacing: 0; padding: 1px 8px; }
+
+#center { display: flex; flex-direction: column; min-width: 0; }
+#zoomLabel { min-width: 34px; text-align: center; }
+#canvasWrap { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 10px; }
+#screen { image-rendering: pixelated; cursor: default; }
+.help { color: var(--dim); font-size: 11px; padding: 6px 10px; border-top: 1px solid var(--line); }
+
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs button { flex: 1; }
+.tab { display: none; flex: 1; flex-direction: column; min-height: 0; }
+.tab.active { display: flex; }
+
+.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px; margin: 5px 0; }
+.field > span { color: var(--dim); }
+.field select, .field input[type=text] { width: 100%; }
+.pair { display: flex; gap: 6px; }
+
+.layers { display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+.layer {
+  display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 4px;
+  background: var(--panel2); border: 1px solid transparent; cursor: pointer;
+}
+.layer.selected { border-color: var(--accent); }
+.layer.hidden-el .label { opacity: .45; text-decoration: line-through; }
+.layer .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer .kind { color: var(--dim); font-size: 10px; width: 38px; }
+.layer button { padding: 0 5px; font-size: 11px; }
+
+#code {
+  flex: 1; margin: 0; padding: 10px; overflow: auto;
+  background: var(--vscode-textCodeBlock-background, var(--panel2)); border: 1px solid var(--line);
+  border-radius: 4px; font: var(--vscode-editor-font-size, 12px)/1.45 var(--mono); white-space: pre;
+}
+.bg-preview { max-width: 100%; max-height: 120px; image-rendering: pixelated; border: 1px solid var(--line); display: block; margin: 4px 0; }

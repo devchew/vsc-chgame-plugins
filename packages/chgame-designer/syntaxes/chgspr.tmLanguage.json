@@ -1,0 +1,10 @@
+{
+  "$comment": "The .chgspr / .chgscr files are JSON: JSON's own grammar, under a scope of their own.",
+  "name": "CHGame Sprite",
+  "scopeName": "source.json.chgspr",
+  "patterns": [
+    {
+      "include": "source.json"
+    }
+  ]
+}

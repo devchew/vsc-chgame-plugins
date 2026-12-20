@@ -1,0 +1,12 @@
+{
+  "name": "@chgame/config",
+  "private": true,
+  "description": "chgame.ini parsing shared by the CHGame VS Code extensions (internal, bundled into each extension).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": "./src/index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

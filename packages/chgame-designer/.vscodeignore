@@ -1,0 +1,8 @@
+*.vsix
+src/**
+webview/**
+test/**
+integration/**
+esbuild.mjs
+.turbo/**
+node_modules/**

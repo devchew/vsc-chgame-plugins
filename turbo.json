@@ -1,7 +1,15 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", "!*.vsix", "!dist/**"],
+      "outputs": ["dist/**"]
+    },
+    "test": {
+      "outputs": []
+    },
     "package": {
+      "dependsOn": ["build"],
       "inputs": ["$TURBO_DEFAULT$", "!*.vsix"],
       "outputs": ["*.vsix"]
     }

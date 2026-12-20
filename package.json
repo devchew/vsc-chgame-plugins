@@ -8,6 +8,8 @@
     "node": ">=26"
   },
   "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
     "changeset": "changeset",
     "package": "turbo run package",
     "release": "changeset publish"

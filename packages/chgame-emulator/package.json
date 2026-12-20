@@ -22,7 +22,7 @@
     "emulator",
     "arduino"
   ],
-  "main": "./extension.js",
+  "main": "./dist/extension.js",
   "activationEvents": [
     "onWebviewPanel:chgameEmulator"
   ],
@@ -45,7 +45,7 @@
       },
       {
         "command": "chgame-emulator.generateConfig",
-        "title": "Generate CHGame Emulator Config (chgame.ini)",
+        "title": "Generate chgame.ini (Emulator)",
         "category": "CHGame"
       }
     ],
@@ -69,9 +69,37 @@
           "when": "chgameEmulator.open"
         }
       ]
+    },
+    "configuration": {
+      "title": "CHGame Emulator",
+      "properties": {
+        "chgame.board": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The CHGame board, when `chgame.ini` does not set `board`. Empty: the one picked in the emulator panel. A `.chg` / `.chgame` names its own.",
+          "enum": [
+            "",
+            "rev1",
+            "rev0"
+          ],
+          "enumDescriptions": [
+            "the board picked in the emulator panel",
+            "CHGame Rev1 / Rev 1.5",
+            "CHGame Rev0"
+          ]
+        },
+        "chgame.emulator.romPath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The program to run, when `chgame.ini` has no `[emulator] rom_path`. Relative to the workspace folder, or absolute. Empty: the newest `*.ino.bin` or `.pio/build/*/firmware.bin`."
+        }
+      }
     }
   },
   "scripts": {
+    "build": "esbuild src/extension.js --bundle --platform=node --format=cjs --target=node18 --external:vscode --outfile=dist/extension.js",
     "package": "vsce package --no-dependencies --baseContentUrl https://github.com/devchew/vsc-chgame-plugins/blob/main/packages/chgame-emulator --baseImagesUrl https://github.com/devchew/vsc-chgame-plugins/raw/main/packages/chgame-emulator",
     "update-emulator": "sh scripts/update-emulator.sh"
   },
@@ -83,5 +111,9 @@
   "homepage": "https://github.com/devchew/vsc-chgame-plugins/tree/main/packages/chgame-emulator#readme",
   "bugs": {
     "url": "https://github.com/devchew/vsc-chgame-plugins/issues"
+  },
+  "devDependencies": {
+    "@chgame/config": "workspace:*",
+    "esbuild": "^0.28.2"
   }
 }
