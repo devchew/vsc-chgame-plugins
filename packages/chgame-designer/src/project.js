@@ -3,7 +3,7 @@
 // A port of project_info() / load_sprites() / load_fonts() from server.py.
 import * as vscode from "vscode";
 import path from "node:path";
-import { readConfig, section, bool } from "@chgame/config";
+import { readConfig, section, bool, writeConfigValue, CONFIG_FILE } from "@chgame/config";
 import { parseSprite, displayFrames, SPRITE_EXT } from "./sprites/format.js";
 import { buildHeaders, writeHeaders, LAYOUTS } from "./sprites/headers.js";
 import { parsePalette, CHGAME_PALETTE, toHex } from "./sprites/palette.js";
@@ -59,6 +59,8 @@ export class Project {
     this.emitter = new vscode.EventEmitter();
     /** Fires when anything the editors show changed. */
     this.onDidChange = this.emitter.event;
+    /** @type {Set<string>} warnings shown since chgame.ini was last read */
+    this.warned = new Set();
     this.ready = this.load();
     this.regenTimer = /** @type {NodeJS.Timeout | undefined} */ (undefined);
     this.updateTimer = /** @type {NodeJS.Timeout | undefined} */ (undefined);
@@ -108,6 +110,7 @@ export class Project {
 
   /** chgame.ini changed: everything again. */
   async reload() {
+    this.warned.clear();
     this.ready = this.load();
     await this.ready;
   }
@@ -259,9 +262,54 @@ export class Project {
 
   // ---------------------------------------------------------------- headers
   /** Sprite headers, a moment after the last change. */
+  /** A sprite changed: its headers again, soon. Says so once when they cannot be written. */
   scheduleRegenerate() {
     clearTimeout(this.regenTimer);
-    this.regenTimer = setTimeout(() => this.regenerate().catch((e) => this.log.appendLine(`sprite headers: ${e.message || e}`)), 400);
+    this.regenTimer = setTimeout(async () => {
+      try {
+        const r = await this.regenerate();
+        if (r.skipped) this.warnNoOutput();
+        else if (r.error) this.warnOnce("error", `CHGame: sprite headers not written: ${r.error}`);
+      } catch (e) {
+        this.log.appendLine(`sprite headers: ${e.message || e}`);
+      }
+    }, 400);
+  }
+
+  /** @param {string} key  @param {string} message */
+  warnOnce(key, message) {
+    if (this.warned.has(key)) return;
+    this.warned.add(key);
+    vscode.window.showWarningMessage(message, "Show Output").then((pick) => { if (pick) this.log.show(); });
+  }
+
+  /** No [sprites] output: no headers. Offers to choose the folder (once until chgame.ini changes). */
+  async warnNoOutput() {
+    if (this.warned.has("output")) return;
+    this.warned.add("output");
+    const CHOOSE = "Choose Folder…", OPEN = `Open ${CONFIG_FILE}`;
+    const pick = await vscode.window.showWarningMessage(
+      `CHGame: sprite headers are not written: ${this.folder.name} has no [sprites] output (the folder for the C headers).`,
+      CHOOSE, OPEN
+    );
+    if (pick === OPEN) {
+      const uri = vscode.Uri.joinPath(this.folder.uri, CONFIG_FILE);
+      if (await exists(uri)) await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+      else await vscode.commands.executeCommand("chgame-designer.generateConfig");
+      return;
+    }
+    if (pick !== CHOOSE) return;
+    const dirs = await vscode.window.showOpenDialog({
+      canSelectFolders: true, canSelectFiles: false, canSelectMany: false, defaultUri: this.folder.uri,
+      openLabel: "Write sprite headers here", title: "The folder for the sprite headers ([sprites] output)",
+    });
+    if (!dirs?.length) return;
+    const rel = this.rel(dirs[0]);
+    const where = await writeConfigValue(vscode, this.folder.uri, "sprites", "output", rel);
+    this.log.appendLine(`${this.folder.name}: [sprites] output=${rel} (${where})`);
+    await this.reload();
+    const r = await this.regenerate();
+    vscode.window.showInformationMessage(`CHGame: sprite headers go to ${rel} (${where}). ${r.error || (r.log.length ? r.log.join(", ") : "Up to date.")}`);
   }
 
   /**

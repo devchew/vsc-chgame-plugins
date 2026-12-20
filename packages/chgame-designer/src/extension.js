@@ -32,6 +32,8 @@ class Projects {
     const watch = watchConfig(vscode, folder, async () => {
       await project.reload();
       this.ctx.log.appendLine(`${folder.name}: ${CONFIG_FILE} read again`);
+      // output, layout, header or the palette may have changed: the headers follow
+      if (project.spritesCfg().output) project.scheduleRegenerate();
     });
     this.map.set(folder.uri.toString(), { project, watch });
     this.onAdd.forEach((fn) => fn(project));

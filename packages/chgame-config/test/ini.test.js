@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseIni, section, bool, boardOf, configTemplate, completeConfig, SECTIONS, withDefaults, looksLikePalette } from "../src/index.js";
+import { parseIni, section, bool, boardOf, configTemplate, completeConfig, SECTIONS, withDefaults, looksLikePalette, setConfigValue } from "../src/index.js";
 
 test("global keys before the first section, sections after", () => {
   const ini = parseIni(`board=rev1
@@ -119,4 +119,15 @@ test("looksLikePalette", () => {
   assert.ok(!looksLikePalette(sixteen.replace("111111", "123456")));
   assert.ok(!looksLikePalette(":100000000C9434000C944A000C944A000C944A00B6\n"));
   assert.ok(!looksLikePalette(""));
+});
+
+test("setConfigValue: replaces, uncomments, appends, adds the section", () => {
+  const ini = "board=rev1\n\n[sprites]\ndir=sprites\n# output=src/sprites\nlayout=groups\n\n[scenes]\ndir=scenes\n";
+  assert.equal(setConfigValue(ini, "sprites", "output", "A/src/sprites"), ini.replace("# output=src/sprites", "output=A/src/sprites"));
+  assert.equal(setConfigValue(ini, "sprites", "layout", "single"), ini.replace("layout=groups", "layout=single"));
+  assert.equal(setConfigValue(ini, "scenes", "output", "x"), ini + "output=x\n");
+  assert.equal(setConfigValue(ini, "sprites", "header", "s.h"), ini.replace("layout=groups\n", "layout=groups\nheader=s.h\n"));
+  assert.equal(setConfigValue(ini, "", "palette", "p.hex"), ini.replace("board=rev1\n", "board=rev1\npalette=p.hex\n"));
+  assert.equal(setConfigValue("board=rev1\n", "emulator", "rom_path", "a.bin"), "board=rev1\n\n[emulator]\nrom_path=a.bin\n");
+  assert.equal(parseIni(setConfigValue(ini, "sprites", "output", "o")).sections.scenes.output, undefined);
 });
