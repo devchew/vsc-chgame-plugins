@@ -24,7 +24,7 @@ jobs:
       - id: check
         name: Look for a newer emulator release
         run: |
-          CURRENT=$(cat media/emulator/VERSION)
+          CURRENT=$(cat packages/chgame-emulator/media/emulator/VERSION)
           LATEST=$(gh release view --repo "$UPSTREAM" --json tagName --jq .tagName)
           echo "bundled $CURRENT, latest $LATEST"
           BRANCH="update-emulator/$LATEST"
@@ -41,7 +41,7 @@ jobs:
 
       - name: Bundle the new web build
         if: steps.check.outputs.update == 'true'
-        run: sh scripts/update-emulator.sh "${{ steps.check.outputs.latest }}"
+        run: sh packages/chgame-emulator/scripts/update-emulator.sh "${{ steps.check.outputs.latest }}"
 
       - name: Open the pull request
         if: steps.check.outputs.update == 'true'
@@ -53,7 +53,7 @@ jobs:
           # the page calls these: a build without one of them would break the extension
           MISSING=""
           for f in _chg_web_load _chg_web_set_board; do
-            grep -q "$f" media/emulator/CHGame_Emulator.js || MISSING="$MISSING $f"
+            grep -q "$f" packages/chgame-emulator/media/emulator/CHGame_Emulator.js || MISSING="$MISSING $f"
           done
 
           cat > ".changeset/update-emulator-$LATEST.md" <<EOF
@@ -67,7 +67,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git add media/emulator .changeset
+          git add packages/chgame-emulator/media/emulator .changeset
           git commit -m "Bundle CHGame emulator $LATEST"
           git push origin "$BRANCH"
 
@@ -76,12 +76,12 @@ jobs:
             echo
             if [ -n "$MISSING" ]; then
               echo "> [!WARNING]"
-              echo "> The new build no longer exports$MISSING, which media/player.js calls. The extension would break with it as it is."
+              echo "> The new build no longer exports$MISSING, which packages/chgame-emulator/media/player.js calls. The extension would break with it as it is."
             else
               echo "The new build still exports \`chg_web_load\` and \`chg_web_set_board\`, which the extension calls."
             fi
             echo
-            echo "Check it before merging: install the \`.vsix\` built from this branch (\`npm ci && npm run package\`) and run a game."
+            echo "Check it before merging: install the \`.vsix\` built from this branch (\`pnpm install && pnpm package\`) and run a game."
             echo "Merging adds a changeset, so the next Version Packages PR releases it."
           } > body.md
           gh pr create --base main --head "$BRANCH" \

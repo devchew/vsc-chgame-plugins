@@ -1,0 +1,109 @@
+# Releases with Changesets (see .changeset/README.md):
+#
+#  - pending changesets on main  -> a "Version Packages" PR (version bump + CHANGELOG)
+#  - that PR merged              -> for every released extension: tag <name>@X.Y.Z,
+#                                   GitHub Release with the .vsix, VS Code Marketplace
+#                                   (Trusted Publishing, no token) and Open VSX (when
+#                                   OVSX_PAT is set)
+#  - "Run workflow" by hand      -> publishes the current version of one extension to
+#                                   the stores again (one already there is skipped)
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Extension to publish again (directory name in packages/)
+        required: true
+        default: chgame-emulator
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # Marketplace Trusted Publishing (OIDC)
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false # pnpm comes from Corepack in the next step
+
+      - run: npm install -g corepack && corepack enable pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - id: changesets
+        if: github.event_name == 'push'
+        uses: changesets/action@v2
+        with:
+          publish-script: pnpm release
+          commit-message: Version Packages
+          pr-title: Version Packages
+
+      - id: list
+        name: Extensions to publish
+        env:
+          PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
+          MANUAL: ${{ inputs.package }}
+        run: |
+          if [ -n "$MANUAL" ]; then
+            PACKAGES=$(jq -cn --arg n "$MANUAL" '[$n]')
+          else
+            PACKAGES=$(echo "${PUBLISHED:-[]}" | jq -c '[.[].name]')
+          fi
+          echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
+          echo "publishing: $PACKAGES"
+
+  publish:
+    needs: version
+    if: needs.version.outputs.packages != '[]' && needs.version.outputs.packages != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.version.outputs.packages) }}
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false # pnpm comes from Corepack in the next step
+
+      - run: npm install -g corepack && corepack enable pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - id: pkg
+        name: Package
+        run: |
+          VERSION=$(node -p "require('./packages/${{ matrix.package }}/package.json').version")
+          pnpm turbo run package --filter="${{ matrix.package }}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "vsix=packages/${{ matrix.package }}/${{ matrix.package }}-$VERSION.vsix" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the .vsix to the release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ matrix.package }}@${{ steps.pkg.outputs.version }}" "${{ steps.pkg.outputs.vsix }}"
+
+      - name: Publish to VS Code Marketplace
+        run: pnpm vsce publish --oidc --skip-duplicate --no-dependencies --packagePath "${{ steps.pkg.outputs.vsix }}"
+
+      - name: Publish to Open VSX
+        if: env.OVSX_PAT != ''
+        run: pnpm dlx ovsx publish "${{ steps.pkg.outputs.vsix }}" --pat "$OVSX_PAT" --skip-duplicate

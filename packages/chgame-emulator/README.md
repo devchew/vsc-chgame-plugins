@@ -62,12 +62,14 @@ IndexedDB.
 
 ## Development
 
-No build step: the extension is plain JavaScript.
+No build step: the extension is plain JavaScript. It lives in the
+[vsc-chgame-plugins](https://github.com/devchew/vsc-chgame-plugins) monorepo;
+run the commands below from its root (setup: see the root README).
 
-- Open this folder in VS Code and press <kbd>F5</kbd> (*Run Extension*).
-- `npm install`, then package: `npm run package` → `code --install-extension chgame-emulator-<version>.vsix`
+- Press <kbd>F5</kbd> (*Run CHGame Emulator*) with the monorepo open in VS Code.
+- Package: `pnpm package` → `code --install-extension packages/chgame-emulator/chgame-emulator-<version>.vsix`
 - Update the bundled emulator to the newest release:
-  `sh scripts/update-emulator.sh` (or `sh scripts/update-emulator.sh v1.3`).
+  `sh packages/chgame-emulator/scripts/update-emulator.sh` (or `… v1.3`).
   The bundled version is in `media/emulator/VERSION`.
   The *Update emulator* workflow does this daily on its own: when there is a new
   release it opens a pull request with the new build and a changeset.
@@ -81,25 +83,6 @@ No build step: the extension is plain JavaScript.
 
 ## Releasing
 
-Releases are made with [Changesets](https://github.com/changesets/changesets):
-
-1. With a change worth a release note, run `npx changeset`, pick patch / minor / major,
-   write one line and commit the file it makes in `.changeset/`.
-2. On `main` the Release workflow opens (and keeps updating) a **Version Packages**
-   pull request that bumps `package.json` and writes `CHANGELOG.md`.
-3. Merging it tags `vX.Y.Z` and creates a GitHub Release with the `.vsix` attached.
-
-It also publishes to the stores:
-
-- **VS Code Marketplace** with [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
-  (`vsce publish --oidc`, no token): the publisher `devchew` has a Trusted Publishing policy
-  for `devchew/vsc-chgame-emulator`, workflow `release.yml`, no environment.
-- **Open VSX** (VSCodium, Cursor, Windsurf…) when the `OVSX_PAT` secret is set: a token from
-  https://open-vsx.org/user-settings/tokens; create the namespace once with
-  `npx ovsx create-namespace devchew -p <token>`.
-
-*Actions → Release → Run workflow* publishes the current version to the stores again
-(a version already there is skipped), e.g. after a failed publish.
-
-The repository needs *Settings → Actions → General → Allow GitHub Actions to create
-and approve pull requests* switched on for the Version Packages PR.
+Releases are made from the monorepo with Changesets: see
+[Releasing](https://github.com/devchew/vsc-chgame-plugins#releasing) in its README.
+Tags for this extension are `chgame-emulator@X.Y.Z`.

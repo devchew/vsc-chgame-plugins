@@ -72,17 +72,16 @@
     }
   },
   "scripts": {
-    "changeset": "changeset",
-    "package": "vsce package --no-dependencies",
-    "release": "changeset publish",
+    "package": "vsce package --no-dependencies --baseContentUrl https://github.com/devchew/vsc-chgame-plugins/blob/main/packages/chgame-emulator --baseImagesUrl https://github.com/devchew/vsc-chgame-plugins/raw/main/packages/chgame-emulator",
     "update-emulator": "sh scripts/update-emulator.sh"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/devchew/vsc-chgame-emulator"
+    "url": "https://github.com/devchew/vsc-chgame-plugins",
+    "directory": "packages/chgame-emulator"
   },
-  "devDependencies": {
-    "@changesets/cli": "^3.2.0",
-    "@vscode/vsce": "^4.1.1"
+  "homepage": "https://github.com/devchew/vsc-chgame-plugins/tree/main/packages/chgame-emulator#readme",
+  "bugs": {
+    "url": "https://github.com/devchew/vsc-chgame-plugins/issues"
   }
 }

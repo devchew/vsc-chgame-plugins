@@ -1,8 +1,4 @@
-.vscode/**
-.gitignore
-scripts/**
 *.vsix
-.github/**
+scripts/**
+.turbo/**
 node_modules/**
-.changeset/**
-package-lock.json

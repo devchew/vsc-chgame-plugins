@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "package": {
+      "inputs": ["$TURBO_DEFAULT$", "!*.vsix"],
+      "outputs": ["*.vsix"]
+    }
+  }
+}
