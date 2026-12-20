@@ -2,11 +2,10 @@
 #
 #  - pending changesets on main  -> a "Version Packages" PR (version bump + CHANGELOG)
 #  - that PR merged              -> for every released extension: tag <name>@X.Y.Z,
-#                                   GitHub Release with the .vsix, VS Code Marketplace
-#                                   (Trusted Publishing, no token) and Open VSX (when
-#                                   OVSX_PAT is set)
+#                                   GitHub Release with the .vsix and VS Code
+#                                   Marketplace (Trusted Publishing, no token)
 #  - "Run workflow" by hand      -> publishes the current version of one extension to
-#                                   the stores again (one already there is skipped)
+#                                   the Marketplace again (one already there is skipped)
 name: Release
 
 on:
@@ -73,8 +72,6 @@ jobs:
       fail-fast: false
       matrix:
         package: ${{ fromJSON(needs.version.outputs.packages) }}
-    env:
-      OVSX_PAT: ${{ secrets.OVSX_PAT }}
     steps:
       - uses: actions/checkout@v5
 
@@ -104,6 +101,3 @@ jobs:
       - name: Publish to VS Code Marketplace
         run: pnpm vsce publish --oidc --skip-duplicate --no-dependencies --packagePath "${{ steps.pkg.outputs.vsix }}"
 
-      - name: Publish to Open VSX
-        if: env.OVSX_PAT != ''
-        run: pnpm dlx ovsx publish "${{ steps.pkg.outputs.vsix }}" --pat "$OVSX_PAT" --skip-duplicate

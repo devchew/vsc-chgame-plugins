@@ -43,17 +43,12 @@ Releases are made with [Changesets](https://github.com/changesets/changesets):
 3. Merging it tags `<name>@X.Y.Z` and creates a GitHub Release with the `.vsix`
    attached, for every extension that changed.
 
-It also publishes each of them to the stores:
-
-- **VS Code Marketplace** with [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
-  (`vsce publish --oidc`, no token): the publisher `devchew` needs a Trusted Publishing policy
-  for `devchew/vsc-chgame-plugins`, workflow `release.yml`, no environment.
-- **Open VSX** (VSCodium, Cursor, Windsurf…) when the `OVSX_PAT` secret is set: a token from
-  https://open-vsx.org/user-settings/tokens; create the namespace once with
-  `pnpm dlx ovsx create-namespace devchew -p <token>`.
+It also publishes each of them to the **VS Code Marketplace** with [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)
+(`vsce publish --oidc`, no token): the publisher `devchew` needs a Trusted Publishing policy
+for `devchew/vsc-chgame-plugins`, workflow `release.yml`, no environment.
 
 *Actions → Release → Run workflow* publishes the current version of one extension to
-the stores again (a version already there is skipped), e.g. after a failed publish.
+the Marketplace again (a version already there is skipped), e.g. after a failed publish.
 
 The repository needs *Settings → Actions → General → Allow GitHub Actions to create
 and approve pull requests* switched on for the Version Packages PR.
