@@ -6,6 +6,12 @@
       "type": "shell",
       "command": "pnpm turbo run build --filter=chgame-emulator",
       "problemMatcher": "$esbuild"
+    },
+    {
+      "label": "build chgame-designer",
+      "type": "shell",
+      "command": "pnpm turbo run build --filter=chgame-designer",
+      "problemMatcher": "$esbuild"
     }
   ]
 }

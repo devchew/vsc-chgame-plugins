@@ -7,6 +7,13 @@
       "request": "launch",
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/chgame-emulator"],
       "preLaunchTask": "build chgame-emulator"
+    },
+    {
+      "name": "Run CHGame Designer",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/chgame-designer"],
+      "preLaunchTask": "build chgame-designer"
     }
   ]
 }
