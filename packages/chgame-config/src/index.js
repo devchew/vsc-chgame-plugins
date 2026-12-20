@@ -107,6 +107,7 @@ export const SETTINGS = {
   "emulator.rom_path": "emulator.romPath",
   "emulator.auto_reload": "emulator.autoReload",
   "emulator.pause_when_hidden": "emulator.pauseWhenHidden",
+  "emulator.swap_ab": "emulator.swapAB",
   "sprites.dir": "sprites.dir",
   "sprites.output": "sprites.output",
   "sprites.layout": "sprites.layout",
@@ -223,6 +224,8 @@ const BLOCKS = [
       help: ["auto_reload: true = run every new build as soon as it is written (the game starts", "  over); false = say in the emulator that there is one and wait for Reload (default)."] },
     { key: "pause_when_hidden", value: () => "true",
       help: ["pause_when_hidden: pause the game while the emulator tab is not visible (default true)."] },
+    { key: "swap_ab", value: () => "false",
+      help: ["swap_ab: true = A and B change places on the keyboard: Z / J press A, X / Space / K", "  press B (default false). A gamepad stays as it is."] },
   ] },
   { section: "sprites", keys: [
     { key: "dir", value: () => "sprites",

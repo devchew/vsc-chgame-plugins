@@ -116,6 +116,7 @@
       pauseWhenHidden = m.pauseWhenHidden !== false;
       saveState({ pauseWhenHidden: pauseWhenHidden });
       updateHiddenPause();
+      setSwapAB(!!m.swapAB);
     } else if (m.type === "visibility") {
       panelVisible = m.visible !== false;
       updateHiddenPause();
@@ -254,6 +255,46 @@
   }
 
   document.addEventListener("visibilitychange", updateHiddenPause);
+
+  // ---- swap_ab: A and B change places on the keyboard ----
+  // The emulator reads fixed keys (A: X / Space / K, B: Z / J). With swap_ab a
+  // key of one is handed to it as a key of the other, before it sees the event.
+
+  var SWAP = {
+    KeyX: ["KeyZ", "z", 90], Space: ["KeyZ", "z", 90], KeyK: ["KeyJ", "j", 74],
+    KeyZ: ["KeyX", "x", 88], KeyJ: ["KeyK", "k", 75],
+  };
+  var swapAB = !!state.swapAB;
+  var keysA = document.getElementById("keys-a");
+  var keysB = document.getElementById("keys-b");
+  var keysAHtml = keysA.innerHTML;
+  var keysBHtml = keysB.innerHTML;
+
+  function setSwapAB(on) {
+    swapAB = on;
+    saveState({ swapAB: on });
+    keysA.innerHTML = on ? keysBHtml : keysAHtml;
+    keysB.innerHTML = on ? keysAHtml : keysBHtml;
+  }
+  setSwapAB(swapAB);
+
+  function swapKey(e) {
+    // registered before the emulator's own listeners (this script runs first),
+    // so it sees the key first; its own events (isTrusted false) go through
+    if (!swapAB || !e.isTrusted || !SWAP[e.code]) return;
+    var to = SWAP[e.code];
+    e.stopImmediatePropagation();
+    e.preventDefault(); // Space would scroll, as it does for the emulator
+    var ev = new KeyboardEvent(e.type, {
+      key: to[1], code: to[0], repeat: e.repeat, bubbles: true, cancelable: true,
+      shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey,
+    });
+    Object.defineProperty(ev, "keyCode", { get: function () { return to[2]; } });
+    Object.defineProperty(ev, "which", { get: function () { return to[2]; } });
+    e.target.dispatchEvent(ev);
+  }
+  window.addEventListener("keydown", swapKey, true);
+  window.addEventListener("keyup", swapKey, true);
 
   // ---- keyboard focus ----
 

@@ -33,7 +33,7 @@ keys below that are not for the game itself (Reset, Pause, fast forward, GIF, â€
 | | |
 |---|---|
 | D-pad | Arrow keys or WASD |
-| A / B | X or Space / Z |
+| A / B | X or Space / Z (the other way round with `swap_ab=true`) |
 | START / SELECT | Enter / Right Shift or Backspace |
 | Reset / Back to bootloader | F2 / F4 |
 | Pause / fast forward | P / hold Tab |
@@ -71,6 +71,8 @@ rom_path=build/CHGame.ch32v.CHGame/MyGame.ino.bin
 auto_reload=false
 # pause the game while the emulator tab is not visible (default true)
 pause_when_hidden=true
+# true: A and B change places on the keyboard (Z / J = A, X / Space / K = B)
+swap_ab=false
 ```
 
 Before 0.2.0 `rom_path` stood at the top of the file; it is now only read from
@@ -83,7 +85,8 @@ Saves (EEPROM emulation) and the emulated microSD card are kept in the webview's
 IndexedDB.
 
 Without `chgame.ini` (or without these keys in it) the settings `chgame.emulator.romPath`,
-`chgame.emulator.autoReload`, `chgame.emulator.pauseWhenHidden` and `chgame.board` are used; when they are empty too, the newest build in the workspace
+`chgame.emulator.autoReload`, `chgame.emulator.pauseWhenHidden`, `chgame.emulator.swapAB`
+and `chgame.board` are used; when they are empty too, the newest build in the workspace
 and the board picked in the panel.
 
 ## Development

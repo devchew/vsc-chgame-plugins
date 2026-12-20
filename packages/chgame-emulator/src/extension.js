@@ -92,11 +92,11 @@ function deactivate() {}
 
 /**
  * [emulator] rom_path / auto_reload / pause_when_hidden, board from the global keys.
- * @returns {Promise<{ rom_path?: string, board?: string, autoReload: boolean, pauseWhenHidden: boolean }>}
+ * @returns {Promise<{ rom_path?: string, board?: string, autoReload: boolean, pauseWhenHidden: boolean, swapAB: boolean }>}
  */
 async function readConfig() {
   const folder = vscode.workspace.workspaceFolders?.[0];
-  if (!folder) return { autoReload: false, pauseWhenHidden: true };
+  if (!folder) return { autoReload: false, pauseWhenHidden: true, swapAB: false };
   const cfg = await ini.readConfig(vscode, folder.uri);
   const emu = ini.section(cfg, "emulator");
   if (cfg.global.rom_path && !emu.rom_path) warnOldConfig();
@@ -105,6 +105,7 @@ async function readConfig() {
     board: ini.boardOf(cfg),
     autoReload: ini.bool(emu.auto_reload, false),
     pauseWhenHidden: ini.bool(emu.pause_when_hidden, true),
+    swapAB: ini.bool(emu.swap_ab, false),
   };
 }
 
@@ -255,7 +256,7 @@ class EmulatorPanel {
 
   /** @param {Awaited<ReturnType<typeof readConfig>>} cfg */
   postSettings(cfg) {
-    this.post({ type: "settings", pauseWhenHidden: cfg.pauseWhenHidden });
+    this.post({ type: "settings", pauseWhenHidden: cfg.pauseWhenHidden, swapAB: cfg.swapAB });
   }
 
   /** @param {vscode.Uri} uri */
@@ -456,8 +457,8 @@ class EmulatorPanel {
   <summary>Controls <span class="version">· emulator${versionLabel}</span></summary>
   <div class="grid">
     <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> / <kbd>WASD</kbd></span><span>D-pad</span>
-    <span><kbd>X</kbd> / <kbd>Space</kbd></span><span>A</span>
-    <span><kbd>Z</kbd></span><span>B</span>
+    <span id="keys-a"><kbd>X</kbd> / <kbd>Space</kbd></span><span>A</span>
+    <span id="keys-b"><kbd>Z</kbd></span><span>B</span>
     <span><kbd>Enter</kbd></span><span>START</span>
     <span><kbd>Right Shift</kbd> / <kbd>Backspace</kbd></span><span>SELECT</span>
     <span><kbd>F2</kbd></span><span>Reset</span>
