@@ -1,0 +1,26 @@
+name: Suggestion
+description: An idea or a change you would like to see in one of the extensions
+labels: [suggestion]
+body:
+  - type: dropdown
+    id: extension
+    attributes:
+      label: Extension
+      options:
+        - CHGame Emulator
+        - CHGame UI Designer
+        - Both / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What should change, and what would you use it for?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Screenshots, example files, links.

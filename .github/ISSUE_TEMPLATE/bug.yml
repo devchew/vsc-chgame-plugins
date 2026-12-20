@@ -1,0 +1,30 @@
+name: Bug
+description: Something in one of the extensions does not work as it should
+labels: [bug]
+body:
+  - type: dropdown
+    id: extension
+    attributes:
+      label: Extension
+      options:
+        - CHGame Emulator
+        - CHGame UI Designer
+        - Both / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: Steps, and the file or game if one is needed.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: extension 1.2.3, VS Code 1.107, macOS 26
