@@ -1,5 +1,11 @@
 # chgame-emulator
 
+## 0.4.0
+
+### Minor Changes
+
+- 59f0420: `[emulator] swap_ab=true` (setting `chgame.emulator.swapAB`): A and B change places on the keyboard, so Z / J press A and X / Space / K press B.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # chgame-designer
 
+## 0.1.2
+
+### Patch Changes
+
+- 59f0420: Generate chgame.ini: `[emulator] swap_ab` in the template.
+
 ## 0.1.1
 
 ### Patch Changes
