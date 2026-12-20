@@ -75,6 +75,12 @@ exports.run = async function run() {
       check(text.includes("inline void drawBar()") && text.includes('#include "../../sprites/ui.h"') && text.includes("gfx_fillRect(1, 112"), text.slice(0, 600));
     });
 
+    await step("own languages (file icons), JSON colouring", async () => {
+      const spr = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, "sprites/ui/button_b.chgspr"));
+      const scr = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, "scenes/bottom_bar.chgscr"));
+      check(spr.languageId === "chgame-sprite" && scr.languageId === "chgame-scene", `${spr.languageId}, ${scr.languageId}`);
+    });
+
     await step("sprite opens in the sprite editor", async () => {
       await vscode.commands.executeCommand("vscode.openWith", vscode.Uri.joinPath(root, "sprites/ui/button_b.chgspr"), "chgame.spriteEditor");
       await sleep(1000);

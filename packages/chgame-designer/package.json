@@ -56,11 +56,32 @@
     ],
     "languages": [
       {
-        "id": "json",
+        "id": "chgame-sprite",
+        "aliases": [
+          "CHGame Sprite"
+        ],
         "extensions": [
-          ".chgscr",
           ".chgspr"
-        ]
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./media/icons/chgspr-light.svg",
+          "dark": "./media/icons/chgspr-dark.svg"
+        }
+      },
+      {
+        "id": "chgame-scene",
+        "aliases": [
+          "CHGame Scene"
+        ],
+        "extensions": [
+          ".chgscr"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./media/icons/chgscr-light.svg",
+          "dark": "./media/icons/chgscr-dark.svg"
+        }
       }
     ],
     "commands": [
@@ -234,7 +255,19 @@
           "markdownDescription": "Write the scene's header on every save, when `chgame.ini` has no `[scenes] export_on_save`."
         }
       }
-    }
+    },
+    "grammars": [
+      {
+        "language": "chgame-sprite",
+        "scopeName": "source.json.chgspr",
+        "path": "./syntaxes/chgspr.tmLanguage.json"
+      },
+      {
+        "language": "chgame-scene",
+        "scopeName": "source.json.chgscr",
+        "path": "./syntaxes/chgscr.tmLanguage.json"
+      }
+    ]
   },
   "scripts": {
     "build": "node esbuild.mjs",

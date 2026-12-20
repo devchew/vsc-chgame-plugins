@@ -12,7 +12,8 @@ project: Arduino IDE / arduino-cli or PlatformIO.
   palette, with animations (frames) and sprites turned 4 ways. Saving a sprite writes
   the C headers with the 4 bpp bitmaps for `gfx_blit()`.
 
-Both are ordinary text files (JSON) that read well in a diff. The editors work on the
+Both are ordinary text files (JSON) that read well in a diff, with icons of their own in the
+Explorer (where the file icon theme has none for them: Seti, Minimal and most others). The editors work on the
 document VS Code has open, so undo / redo, save, hot exit, *Revert File* and git all work
 as with any file; *Reopen Editor With… → Text Editor* shows the JSON.
 
