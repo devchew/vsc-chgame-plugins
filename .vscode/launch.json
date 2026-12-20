@@ -5,7 +5,8 @@
       "name": "Run CHGame Emulator",
       "type": "extensionHost",
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/chgame-emulator"]
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/chgame-emulator"],
+      "preLaunchTask": "build chgame-emulator"
     }
   ]
 }

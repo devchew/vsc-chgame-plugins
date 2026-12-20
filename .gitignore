@@ -1,4 +1,5 @@
 node_modules/
 *.vsix
 .turbo/
+dist/
 .DS_Store

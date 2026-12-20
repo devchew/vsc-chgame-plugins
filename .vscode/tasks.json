@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build chgame-emulator",
+      "type": "shell",
+      "command": "pnpm turbo run build --filter=chgame-emulator",
+      "problemMatcher": "$esbuild"
+    }
+  ]
+}

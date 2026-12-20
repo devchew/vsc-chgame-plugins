@@ -4,11 +4,11 @@
 const vscode = require("vscode");
 const path = require("path");
 const fs = require("fs");
+const ini = require("@chgame/config");
 
 const VIEW_TYPE = "chgameEmulator";
-const CONFIG_FILE = "chgame.ini";
+const { CONFIG_FILE } = ini;
 const ROM_EXTENSIONS = ["bin", "hex", "elf", "chg", "chgame"];
-const BOARDS = ["rev1", "rev0"];
 
 // Where builds land when nothing is configured: Arduino IDE / arduino-cli
 // "Export compiled binary" (build/<fqbn>/<sketch>.ino.bin) and PlatformIO.
@@ -82,27 +82,24 @@ function deactivate() {}
 // chgame.ini
 // ---------------------------------------------------------------------------
 
-/**
- * @returns {Promise<{ rom_path?: string, board?: string }>}
- */
+/** rom_path from [emulator], board from the global keys. */
 async function readConfig() {
   const folder = vscode.workspace.workspaceFolders?.[0];
   if (!folder) return {};
-  try {
-    const raw = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder.uri, CONFIG_FILE));
-    /** @type {Record<string, string>} */
-    const out = {};
-    for (const line of new TextDecoder().decode(raw).split(/\r?\n/)) {
-      const t = line.trim();
-      if (!t || t.startsWith("#") || t.startsWith(";")) continue;
-      const eq = t.indexOf("=");
-      if (eq < 0) continue;
-      out[t.slice(0, eq).trim().toLowerCase()] = t.slice(eq + 1).trim();
-    }
-    return out;
-  } catch {
-    return {};
-  }
+  const cfg = await ini.readConfig(vscode, folder.uri);
+  if (cfg.global.rom_path && !ini.section(cfg, "emulator").rom_path) warnOldConfig();
+  return { rom_path: ini.section(cfg, "emulator").rom_path || undefined, board: ini.boardOf(cfg) };
+}
+
+let warnedOldConfig = false;
+/** chgame.ini from before the sections: rom_path is now in [emulator]. */
+function warnOldConfig() {
+  if (warnedOldConfig) return;
+  warnedOldConfig = true;
+  vscode.window.showWarningMessage(
+    `${CONFIG_FILE}: rom_path has moved to the [emulator] section and is ignored at the top of the file.`,
+    "Open " + CONFIG_FILE
+  ).then((pick) => { if (pick) generateConfig(); });
 }
 
 /** Newest build output in the workspace, or undefined. */
@@ -141,20 +138,7 @@ async function generateConfig() {
     const romPath = detected
       ? vscode.workspace.asRelativePath(detected, false)
       : "build/CHGame.ch32v.CHGame/sketch.ino.bin";
-    const text = `# CHGame Emulator configuration
-#
-# rom_path: the program to run, relative to the workspace root (or absolute).
-#   .bin, .hex, .elf, .chg or .chgame. The emulator reloads it every time it
-#   changes, so just rebuild / "Export compiled binary" and watch it restart.
-#   Without rom_path the newest *.ino.bin (Arduino) or
-#   .pio/build/*/firmware.bin (PlatformIO) in the workspace is used.
-rom_path=${romPath}
-
-# board: the CHGame board to emulate for a .bin / .hex / .elf
-#   rev1 = CHGame Rev1 / Rev 1.5 (default), rev0 = CHGame Rev0.
-#   A .chg / .chgame names its own board.
-board=rev1
-`;
+    const text = ini.configTemplate({ romPath });
     await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
     vscode.window.showInformationMessage(`Created ${CONFIG_FILE}`);
   }
@@ -214,12 +198,8 @@ class EmulatorPanel {
     // chgame.ini changes: pick up a new rom_path / board
     const folder = vscode.workspace.workspaceFolders?.[0];
     if (folder) {
-      const iniWatcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, CONFIG_FILE));
       const onIni = () => { if (!this.pinned) this.useConfiguredRom(); else this.scheduleReload(); };
-      iniWatcher.onDidChange(onIni);
-      iniWatcher.onDidCreate(onIni);
-      iniWatcher.onDidDelete(onIni);
-      this.disposables.push(iniWatcher);
+      this.disposables.push(ini.watchConfig(vscode, folder, onIni));
     }
   }
 
@@ -319,8 +299,7 @@ class EmulatorPanel {
       });
       return;
     }
-    const cfg = await readConfig();
-    const board = cfg.board && BOARDS.includes(cfg.board.toLowerCase()) ? cfg.board.toLowerCase() : undefined;
+    const { board } = await readConfig();
     this.post({
       type: "load",
       name: path.basename(uri.fsPath),

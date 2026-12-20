@@ -1,4 +1,6 @@
 *.vsix
 scripts/**
+src/**
+test/**
 .turbo/**
 node_modules/**

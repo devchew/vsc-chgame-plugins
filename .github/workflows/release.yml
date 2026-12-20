@@ -62,6 +62,10 @@ jobs:
             # changesets/action's publishedPackages stays empty with Changesets v3
             PACKAGES=$(git tag --points-at HEAD | sed -n 's/^\(.*\)@[0-9][^@]*$/\1/p' | jq -Rsc 'split("\n") | map(select(. != ""))')
           fi
+          # only extensions: packages/<name>/ with a "package" script (not e.g. @chgame/config)
+          PACKAGES=$(echo "$PACKAGES" | jq -c '.[]' -r | while read -r name; do
+            if [ -n "$name" ] && jq -e '.scripts.package' "packages/$name/package.json" > /dev/null 2>&1; then echo "$name"; fi
+          done | jq -Rsc 'split("\n") | map(select(. != ""))')
           echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
           echo "publishing: $PACKAGES"
 
