@@ -1,5 +1,11 @@
 # chgame-designer
 
+## 0.1.1
+
+### Patch Changes
+
+- bf0cb8f: Generate chgame.ini: `[emulator] auto_reload` and `pause_when_hidden` in the template.
+
 ## 0.1.0
 
 ### Minor Changes

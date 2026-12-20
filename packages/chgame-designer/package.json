@@ -2,7 +2,7 @@
   "name": "chgame-designer",
   "displayName": "CHGame UI Designer",
   "description": "Draw CHGame (CH32X035 RISC-V handheld) screens and sprites in VS Code: .chgscr scenes become gfx_* drawing code, .chgspr sprites become C headers.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "publisher": "devchew",
   "author": "github.com/devchew",
