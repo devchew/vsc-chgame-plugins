@@ -210,7 +210,7 @@ const BLOCKS = [
     { key: "board", value: () => "rev1",
       help: ["board: the CHGame board. rev1 = CHGame Rev1 / Rev 1.5 (default), rev0 = CHGame Rev0."] },
     { key: "palette", value: (o) => o.palette, fallback: "sprites/palette.hex",
-      help: ["palette: the 16-colour palette of the sprites, a Lospec .hex file (one RRGGBB a line,", "  RGB444 colours only). Index 15 is transparent."] },
+      help: ["palette: the 16-colour palette of the sprites, a Lospec .hex file (one RRGGBB a line,", "  RGB444 colours only). Index 15 is transparent. Without it: CHGame's house palette", "  (pal::HOUSE)."] },
     { key: "chgfx_path", value: () => undefined, fallback: "",
       help: ["chgfx_path: the CHGfx library sources, for the fonts in the UI Designer. Only needed", "  when they are not found in Arduino15, PlatformIO or lib/ of the project."] },
   ] },
@@ -363,10 +363,13 @@ export function completeConfig(text, { sections, opts = {} }) {
   return { text: lines.join(eol) + eol, changes };
 }
 
-/** A Lospec .hex palette: 1 to 16 lines of RRGGBB (Intel HEX firmware starts with ":"). */
+/**
+ * A palette the UI Designer takes: a Lospec .hex of exactly 16 lines of RRGGBB, every
+ * channel on the RGB444 grid (00, 11 ... ff). Intel HEX firmware starts with ":".
+ */
 export function looksLikePalette(/** @type {string} */ text) {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  return lines.length > 0 && lines.length <= 16 && lines.every((l) => /^#?[0-9a-f]{6}$/i.test(l));
+  const lines = text.split(/\r?\n/).map((l) => l.trim().replace(/^#/, "")).filter(Boolean);
+  return lines.length === 16 && lines.every((l) => /^([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3$/i.test(l));
 }
 
 const EXCLUDE = "{**/node_modules/**,**/.git/**,**/.pio/libdeps/**}";
@@ -374,7 +377,8 @@ const ROM_GLOB = "{**/*.ino.bin,**/.pio/build/*/firmware.bin}";
 
 /**
  * What a new chgame.ini can say from what is in the workspace: the newest build
- * (rom_path) and the palette, when there is exactly one palette-like .hex.
+ * (rom_path) and the palette, when there is exactly one palette .hex. Only for
+ * generating chgame.ini: the extensions never look for a palette on their own.
  * @param {typeof import("vscode")} vscode
  * @param {import("vscode").Uri} folderUri
  * @returns {Promise<TemplateOptions>}

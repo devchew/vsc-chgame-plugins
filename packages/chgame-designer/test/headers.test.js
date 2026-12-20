@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { buildHeaders, writeHeaders, groupOf, headerFor, pack, isGeneratedSpriteHeader } from "../src/sprites/headers.js";
 import { parseSprite, serializeSprite, cName, spriteCName } from "../src/sprites/format.js";
-import { parsePalette } from "../src/sprites/palette.js";
+import { parsePalette, CHGAME_PALETTE } from "../src/sprites/palette.js";
 import { pngToSprite } from "../src/sprites/png-import.js";
 import { diamondMine, walk } from "./helpers.js";
 
@@ -146,4 +146,14 @@ test("golden: DiamondMine sprites in layout=groups", { skip: !dm && "no diamond-
   for (const name of expected) {
     assert.equal(normalize(headers.get(name).text), normalize(readFileSync(path.join(outDir, name), "utf8")), name);
   }
+});
+
+test("no palette in chgame.ini: CHGame's house palette, pal::HOUSE", () => {
+  assert.equal(CHGAME_PALETTE.length, 16);
+  assert.deepEqual(CHGAME_PALETTE[3], [0x11, 0x77, 0x33]); // FELT 0x173
+  assert.deepEqual(CHGAME_PALETTE[14], [0xff, 0x00, 0xff]); // FX_A 0xF0F
+  const { headers } = buildHeaders({ sprites: [], palette: CHGAME_PALETTE, palettePath: "", layout: "single", header: "sprites.h", dir: "sprites" });
+  const text = headers.get("sprites.h").text;
+  assert.match(text, /CHGame's house palette \(pal::HOUSE\)/);
+  assert.match(text, /0x173/i);
 });

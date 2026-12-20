@@ -1,6 +1,6 @@
 // Smoke test in a real VS Code: node integration/run.mjs [path to VS Code's executable]
 //
-// Copies DiamondMine (../diamond-mine, or $DIAMOND_MINE) to a temporary folder with a
+// Copies DiamondMine (../diamond-mine, or $DIAMOND_MINE; DIAMOND_MINE_REF) to a temporary folder with a
 // sectioned chgame.ini and its scene as a .chgscr, then runs integration/suite.cjs in an
 // Extension Development Host: PNG import, sprite headers (compared with png2h.py's),
 // export on save, a sprite rename followed by the scene, a chgame.ini change.
@@ -11,17 +11,19 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { migrateSceneV1, serializeScene } from "../src/scenes/format.js";
+import { oldBottomBar, diamondMine } from "../test/helpers.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // --vsix <file>: test the packaged extension (unzipped, without node_modules) instead
 const vsixAt = process.argv.indexOf("--vsix");
 const vsix = vsixAt > 0 ? path.resolve(process.argv.splice(vsixAt, 2)[1]) : null;
 let pkg = path.resolve(here, "..");
-const dm = process.env.DIAMOND_MINE || path.resolve(pkg, "../../../diamond-mine");
+// a snapshot of the commit the golden tests use (DIAMOND_MINE_REF), not the working tree
+const dm = diamondMine();
 const code = process.argv[2] || process.env.VSCODE_EXECUTABLE ||
   (process.platform === "darwin" ? "/Applications/Visual Studio Code.app/Contents/MacOS/Code" : "code");
-if (!existsSync(path.join(dm, "sprites"))) {
-  console.error(`no DiamondMine checkout at ${dm} (set DIAMOND_MINE)`);
+if (!dm) {
+  console.error(`no DiamondMine checkout next to the monorepo (set DIAMOND_MINE)`);
   process.exit(2);
 }
 
@@ -29,7 +31,7 @@ const tmp = mkdtempSync(path.join(os.tmpdir(), "chgame-designer-it-"));
 const ws = path.join(tmp, "workspace");
 for (const d of ["sprites", "DiamondMine"]) cpSync(path.join(dm, d), path.join(ws, d), { recursive: true });
 mkdirSync(path.join(ws, "scenes"), { recursive: true });
-const v1 = JSON.parse(readFileSync(path.join(dm, "scenes", "bottom_bar.json"), "utf8"));
+const v1 = oldBottomBar(dm);
 writeFileSync(path.join(ws, "scenes", "bottom_bar.chgscr"), serializeScene(migrateSceneV1(v1)));
 writeFileSync(path.join(ws, "chgame.ini"), `board=rev1
 palette=sprites/diamond-mine.hex

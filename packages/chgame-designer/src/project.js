@@ -3,10 +3,10 @@
 // A port of project_info() / load_sprites() / load_fonts() from server.py.
 import * as vscode from "vscode";
 import path from "node:path";
-import { readConfig, section, bool, CONFIG_FILE } from "@chgame/config";
+import { readConfig, section, bool } from "@chgame/config";
 import { parseSprite, displayFrames, SPRITE_EXT } from "./sprites/format.js";
 import { buildHeaders, writeHeaders, LAYOUTS } from "./sprites/headers.js";
-import { parsePalette, GREY_PALETTE, toHex } from "./sprites/palette.js";
+import { parsePalette, CHGAME_PALETTE, toHex } from "./sprites/palette.js";
 import { findChgfx, libraryFonts, parseGfxFont } from "./fonts.js";
 import { projectForExport, exportPath, sceneHeader } from "./scenes/export.js";
 import { parseScene, stemOf as sceneStem } from "./scenes/format.js";
@@ -52,8 +52,8 @@ export class Project {
     /** @type {any[]} */
     this.fonts = [];
     this.chgfxDir = /** @type {string | null} */ (null);
-    this.palette = GREY_PALETTE;
-    this.paletteError = /** @type {string | null} */ ("no palette");
+    this.palette = CHGAME_PALETTE;
+    this.paletteError = /** @type {string | null} */ (null);
     /** @type {any} */
     this.snapshot = null;
     this.emitter = new vscode.EventEmitter();
@@ -101,14 +101,6 @@ export class Project {
   // ---------------------------------------------------------------- loading
   async load() {
     this.cfg = await readConfig(vscode, this.folder.uri);
-    if (!this.cfg.global.palette) {
-      // neither chgame.ini nor the settings: the project's only palette, if it has one
-      const guess = await this.guessPalette();
-      if (guess) {
-        this.cfg.global.palette = guess;
-        this.log.appendLine(`${this.folder.name}: palette ${guess} (found in the project; set palette= in ${CONFIG_FILE} to choose)`);
-      }
-    }
     await this.loadPalette();
     await Promise.all([this.loadSprites(), this.loadFonts()]);
     this.update();
@@ -122,18 +114,17 @@ export class Project {
 
   async loadPalette() {
     const p = (this.cfg.global.palette || "").trim();
-    this.palette = GREY_PALETTE;
-    if (!p) {
-      this.paletteError = "No palette: set palette= (a .hex file) at the top of chgame.ini, or the chgame.palette setting. Sprites are shown in greys.";
-      return;
-    }
+    // no palette= (nor chgame.palette): CHGame's house palette, as pal::init() with none
+    this.palette = CHGAME_PALETTE;
+    this.paletteError = null;
+    if (!p) return;
     try {
       this.palette = parsePalette(await textOf(this.uri(p), { disk: true }), p);
       this.paletteError = null;
     } catch (e) {
       this.paletteError = e instanceof vscode.FileSystemError
-        ? `The palette ${p} (chgame.ini) is not there. Sprites are shown in greys.`
-        : `${e.message || e}. Sprites are shown in greys.`;
+        ? `The palette ${p} (chgame.ini) is not there. Sprites are shown in CHGame's house palette; no headers are written until it is fixed.`
+        : `${e.message || e}. Sprites are shown in CHGame's house palette; no headers are written until it is fixed.`;
     }
   }
 
@@ -338,15 +329,5 @@ export class Project {
   /** All .chgscr files of the folder. */
   async sceneFiles() {
     return vscode.workspace.findFiles(new vscode.RelativePattern(this.folder, "**/*.chgscr"), EXCLUDE);
-  }
-
-  /** The default palette file, if the project has exactly one palette-like .hex. */
-  async guessPalette() {
-    const found = await vscode.workspace.findFiles(new vscode.RelativePattern(this.folder, "**/*.hex"), EXCLUDE, 50);
-    const ok = [];
-    for (const uri of found) {
-      try { parsePalette(await textOf(uri, { disk: true })); ok.push(this.rel(uri)); } catch { /* firmware .hex etc. */ }
-    }
-    return ok.length === 1 ? ok[0] : undefined;
   }
 }

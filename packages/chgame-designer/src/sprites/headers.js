@@ -143,8 +143,9 @@ function mainHeaderLines(main, layout, palette, palettePath) {
     "",
     "#define SPRITE_TRANSPARENT 15   // palette index skipped by gfx_blit() and gfx_sprite4()",
     "",
-    `// The palette, RGB444, from ${palettePath}. Not applied here:`,
-    "// call pal::init(SPRITE_PALETTE) in setup().",
+    ...(palettePath
+      ? [`// The palette, RGB444, from ${palettePath}. Not applied here:`, "// call pal::init(SPRITE_PALETTE) in setup()."]
+      : ["// The palette, RGB444: CHGame's house palette (pal::HOUSE), what pal::init() loads", "// when given none; no palette= in chgame.ini."]),
     "static const uint16_t SPRITE_PALETTE[16] = {",
   ];
   palette.forEach(([r, g, b], i) => {

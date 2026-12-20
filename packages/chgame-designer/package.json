@@ -173,7 +173,7 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "markdownDescription": "The sprites' palette (a Lospec `.hex`), when `chgame.ini` does not set `palette`. Empty: the project's only palette-like `.hex`, else greys."
+          "markdownDescription": "The sprites' palette (a Lospec `.hex`), when `chgame.ini` does not set `palette`. Empty: CHGame's house palette (`pal::HOUSE`)."
         },
         "chgame.chgfxPath": {
           "type": "string",

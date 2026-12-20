@@ -113,7 +113,10 @@ test("template values from the settings", () => {
 });
 
 test("looksLikePalette", () => {
-  assert.ok(looksLikePalette("000000\nffffff\n"));
+  const sixteen = Array.from({ length: 16 }, (_, i) => (i * 0x111111).toString(16).padStart(6, "0")).join("\n");
+  assert.ok(looksLikePalette(sixteen));
+  assert.ok(!looksLikePalette("000000\nffffff\n"));
+  assert.ok(!looksLikePalette(sixteen.replace("111111", "123456")));
   assert.ok(!looksLikePalette(":100000000C9434000C944A000C944A000C944A00B6\n"));
   assert.ok(!looksLikePalette(""));
 });

@@ -13,7 +13,7 @@ import { buildHeaders } from "../src/sprites/headers.js";
 import { parseSprite, serializeSprite, displayFrames } from "../src/sprites/format.js";
 import { parsePalette, toHex } from "../src/sprites/palette.js";
 import { pngToSprite } from "../src/sprites/png-import.js";
-import { diamondMine, walk } from "./helpers.js";
+import { diamondMine, walk, oldBottomBar } from "./helpers.js";
 
 const GREY = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, "0").repeat(3));
 
@@ -115,7 +115,7 @@ test("golden: DiamondMine scenes/bottom_bar", { skip: !dm && "no diamond-mine ch
     spritesInclude: "../../sprites/",
   });
 
-  const v1 = JSON.parse(readFileSync(path.join(dm, "scenes", "bottom_bar.json"), "utf8"));
+  const v1 = oldBottomBar(dm);
   const want = old.generate(oldProject, v1).code;
   const { scene } = parseScene(serializeScene(migrateSceneV1(v1)), "bottom_bar");
   const got = generate(fresh, { ...scene, file: "scenes/bottom_bar.chgscr" }).code;

@@ -1,6 +1,6 @@
 // Compile test: node integration/compile.mjs [groups|single|files ...]
 //
-// Copies DiamondMine (../diamond-mine, or $DIAMOND_MINE), imports its PNGs to .chgspr,
+// Copies DiamondMine (../diamond-mine, or $DIAMOND_MINE; DIAMOND_MINE_REF), imports its PNGs to .chgspr,
 // writes the sprite headers in each layout, exports scenes/bottom_bar as a scene header
 // that one .cpp calls, and builds the sketch with arduino-cli (CHGame:ch32v:rev1).
 // The sketch includes the group headers (ui.h, map.h, ...); for single and files the
@@ -17,9 +17,15 @@ import { parsePalette, toHex } from "../src/sprites/palette.js";
 import { migrateSceneV1, parseScene, serializeScene } from "../src/scenes/format.js";
 import { projectForExport, sceneHeader } from "../src/scenes/export.js";
 import { findChgfx, libraryFonts } from "../src/fonts.js";
+import { oldBottomBar, diamondMine } from "../test/helpers.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dm = process.env.DIAMOND_MINE || path.resolve(here, "../../../../diamond-mine");
+// a snapshot of the commit the golden tests use (DIAMOND_MINE_REF), not the working tree
+const dm = diamondMine();
+if (!dm) {
+  console.error("no DiamondMine checkout next to the monorepo (set DIAMOND_MINE)");
+  process.exit(2);
+}
 const layouts = process.argv.slice(2).length ? process.argv.slice(2) : ["groups", "single", "files"];
 
 function walk(dir, ext, out = []) {
@@ -34,7 +40,7 @@ function walk(dir, ext, out = []) {
 let failed = false;
 for (const layout of layouts) {
   const tmp = mkdtempSync(path.join(os.tmpdir(), `chgame-compile-${layout}-`));
-  for (const d of ["sprites", "DiamondMine", "scenes"]) cpSync(path.join(dm, d), path.join(tmp, d), { recursive: true });
+  for (const d of ["sprites", "DiamondMine"]) cpSync(path.join(dm, d), path.join(tmp, d), { recursive: true });
   const hex = readdirSync(path.join(tmp, "sprites")).find((n) => n.endsWith(".hex"));
   const palette = parsePalette(readFileSync(path.join(tmp, "sprites", hex), "utf8"));
 
@@ -70,7 +76,7 @@ for (const layout of layouts) {
     screen: { w: 128, h: 128 }, palette: toHex(palette), transparent: 15, errors: [], fonts: chgfx.dir ? libraryFonts(chgfx.dir) : [],
     sprites: sprites.map((s) => ({ name: s.cname, file: s.file, header: headerOf.get(s.file), w: s.w, h: s.h, kind: s.kind, frames: displayFrames(s) })),
   };
-  const v1 = JSON.parse(readFileSync(path.join(tmp, "scenes/bottom_bar.json"), "utf8"));
+  const v1 = oldBottomBar(dm);
   const { scene } = parseScene(serializeScene(migrateSceneV1(v1)), "bottom_bar");
   mkdirSync(path.join(tmp, "DiamondMine/src/ui/scenes"), { recursive: true });
   const project = projectForExport(base, { exportDir: "DiamondMine/src/ui/scenes", spritesOut: "DiamondMine/src/sprites" });

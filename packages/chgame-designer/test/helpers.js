@@ -1,15 +1,57 @@
 // Test helpers: a tiny PNG encoder, the DiamondMine checkout for golden tests.
 import { deflateSync, crc32 } from "node:zlib";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import os from "node:os";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /** The diamond-mine repo next to this one (or $DIAMOND_MINE), or null. */
-export function diamondMine() {
+export function diamondMineRepo() {
   const dir = process.env.DIAMOND_MINE || path.resolve(HERE, "../../../../diamond-mine");
-  return existsSync(path.join(dir, "ui-designer", "codegen.js")) ? dir : null;
+  return existsSync(path.join(dir, ".git")) ? dir : null;
+}
+
+let snapshot;
+/**
+ * DiamondMine as in DIAMOND_MINE_REF (the PNGs, png2h.py's headers, ui-designer and
+ * scenes/*.json the golden tests compare with), in a temporary folder; null without
+ * a checkout. Not the working tree: that may be converted to .chgspr / .chgscr already.
+ */
+export function diamondMine() {
+  if (snapshot !== undefined) return snapshot;
+  const repo = diamondMineRepo();
+  snapshot = null;
+  if (!repo) return null;
+  const dir = mkdtempSync(path.join(os.tmpdir(), "chgame-dm-"));
+  checkoutDiamondMine(repo, dir, ["sprites", "DiamondMine", "scenes", "ui-designer"]);
+  process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+  return (snapshot = existsSync(path.join(dir, "ui-designer", "codegen.js")) ? dir : null);
+}
+
+/** bottom_bar.json, the old scene the golden tests compare with, from a diamondMine() snapshot. */
+export function oldBottomBar(dm) {
+  return JSON.parse(readFileSync(path.join(dm, "scenes", "bottom_bar.json"), "utf8"));
+}
+
+/**
+ * The DiamondMine commit the golden tests compare with ($DIAMOND_MINE_REF to change it):
+ * "v1", the last one whose PNGs and png2h.py headers agree ("ui v2" changed
+ * sprites/ui/button_a.png without making ui.h again), with ui-designer/ and
+ * scenes/bottom_bar.json still there.
+ */
+export const DIAMOND_MINE_REF = process.env.DIAMOND_MINE_REF || "fd6f424";
+
+/**
+ * DiamondMine's folders as in DIAMOND_MINE_REF (not the working tree, which may be
+ * converted to .chgspr / .chgscr already), copied into dest.
+ */
+export function checkoutDiamondMine(dm, dest, dirs, ref = DIAMOND_MINE_REF) {
+  mkdirSync(dest, { recursive: true });
+  const tar = execFileSync("git", ["-C", dm, "archive", "--format=tar", ref, ...dirs], { maxBuffer: 1 << 28 });
+  execFileSync("tar", ["-x", "-C", dest], { input: tar });
 }
 
 export function walk(dir, ext, out = []) {

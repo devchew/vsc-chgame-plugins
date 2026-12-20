@@ -61,12 +61,13 @@ from the VS Code settings `chgame.*` (user or workspace), then from the defaults
 
 | chgame.ini | setting | default |
 |---|---|---|
-| `palette` | `chgame.palette` | the project's only palette `.hex`, else greys |
+| `palette` | `chgame.palette` | CHGame's house palette (`pal::HOUSE`, what `pal::init()` loads by default) |
 | `chgfx_path` | `chgame.chgfxPath` | Arduino15, PlatformIO, `lib/` |
 | `[sprites] dir` / `output` / `layout` / `header` | `chgame.sprites.*` | `sprites` / none: no headers / `groups` / `sprites.h` |
 | `[scenes] dir` / `output` / `export_on_save` | `chgame.scenes.dir` / `.output` / `.exportOnSave` | `scenes` / next to the `.chgscr` / on |
 
-Generating `chgame.ini` writes the values of these settings into it.
+Generating `chgame.ini` writes the values of these settings into it; only then is the
+project searched for a palette (exactly one `.hex` of 16 RGB444 colours).
 
 ## Sprites
 

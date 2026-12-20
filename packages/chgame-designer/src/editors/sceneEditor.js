@@ -6,9 +6,9 @@ import { Session } from "./session.js";
 import { SPRITE_VIEW } from "./spriteEditor.js";
 import { parseScene, serializeScene, stemOf } from "../scenes/format.js";
 import { textOf } from "../project.js";
-import { GREY_PALETTE, toHex } from "../sprites/palette.js";
+import { CHGAME_PALETTE, toHex } from "../sprites/palette.js";
 
-const GREY_PALETTE_HEX = toHex(GREY_PALETTE);
+const DEFAULT_PALETTE_HEX = toHex(CHGAME_PALETTE);
 
 export const SCENE_VIEW = "chgame.sceneEditor";
 
@@ -36,7 +36,7 @@ class SceneSession extends Session {
     if (this.project) return this.project.forScene(this.document.uri);
     const name = stemOf(this.document.uri.path);
     const project = {
-      screen: { w: 128, h: 128 }, palette: GREY_PALETTE_HEX, transparent: 15, sprites: [], fonts: [], spritesInclude: "",
+      screen: { w: 128, h: 128 }, palette: DEFAULT_PALETTE_HEX, transparent: 15, sprites: [], fonts: [], spritesInclude: "",
       errors: ["This scene is not in a workspace folder: open its project folder to see its sprites, fonts and palette."],
     };
     return { project, exportFile: `${name}.h`, file: `${name}.chgscr`, name };

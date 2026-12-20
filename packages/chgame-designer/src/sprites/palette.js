@@ -18,7 +18,13 @@ export function parsePalette(text, name = "palette") {
   return colours;
 }
 
-/** Shown while there is no palette: greys. */
-export const GREY_PALETTE = Array.from({ length: 16 }, (_, i) => [i * 17, i * 17, i * 17]);
+/**
+ * CHGame's house palette, pal::HOUSE in the CHGame library (pal::init()'s default):
+ * the palette when chgame.ini sets none. RGB444, as RGB888.
+ */
+export const CHGAME_PALETTE = [
+  0x000, 0xfff, 0x042, 0x173, 0x4b5, 0xbbc, 0xe12, 0x702, // INK WHITE FELT_DK FELT FELT_LT SILVER RED WINE
+  0xfc2, 0x741, 0x26e, 0x125, 0xfb8, 0x6ef, 0xf0f, 0xfc2, // GOLD WOOD BLUE NAVY SKIN CYAN FX_A FX_B
+].map((c) => [(c >> 8) & 15, (c >> 4) & 15, c & 15].map((v) => v * 17));
 
 export const toHex = (palette) => palette.map((c) => c.map((v) => v.toString(16).padStart(2, "0")).join(""));

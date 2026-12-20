@@ -72,7 +72,7 @@ exports.run = async function run() {
       const h = "DiamondMine/src/ui/scenes/bottom_bar.h";
       check(await until(() => fs.existsSync(path.join(ws, h))), "no " + h);
       const text = read(h);
-      check(text.includes("inline void drawBar()") && text.includes('#include "../../sprites/ui.h"') && text.includes("gfx_fillRect(1, 96"), text.slice(0, 600));
+      check(text.includes("inline void drawBar()") && text.includes('#include "../../sprites/ui.h"') && text.includes("gfx_fillRect(1, 112"), text.slice(0, 600));
     });
 
     await step("sprite opens in the sprite editor", async () => {
