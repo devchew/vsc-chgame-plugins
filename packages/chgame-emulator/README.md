@@ -17,6 +17,9 @@ Inspired by [devchew/arducode](https://github.com/devchew/arducode).
   until you click **Use project build** in the panel.
 - **CHGame: Reload Game in CHGame Emulator**, or **⟳ Reload** in the panel.
 - **CHGame: Generate CHGame Emulator Config** writes a `chgame.ini` with every section.
+  When the file exists it offers to add what the emulator needs and the file lacks
+  (`board`, the `[emulator]` section) and moves a `rom_path` from the top of an older
+  file into `[emulator]`; everything else in the file stays as it is.
 - Drop a file from your file manager onto the screen (from VS Code's explorer,
   hold <kbd>Shift</kbd> while dropping) or press <kbd>F3</kbd> in the emulator
   to run a file once.

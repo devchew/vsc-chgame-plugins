@@ -18,8 +18,10 @@ as with any file; *Reopen Editor With… → Text Editor* shows the JSON.
 
 ## Getting started
 
-1. **CHGame: Open Config (chgame.ini)** creates `chgame.ini` in the workspace root.
-   Set `palette=` (a [Lospec](https://lospec.com/palette-list) `.hex` file, 16 RGB444
+1. **CHGame: Generate Config (chgame.ini)** creates `chgame.ini` in the workspace root.
+   When there is one already (say, from the emulator), it offers to add only what the
+   designer needs and the file lacks (the `[sprites]` and `[scenes]` sections, missing
+   keys) and leaves the rest of the file as it is. Set `palette=` (a [Lospec](https://lospec.com/palette-list) `.hex` file, 16 RGB444
    colours, index 15 transparent) and `[sprites] output=` (where the headers go).
 2. **CHGame: New Sprite** / **CHGame: New Scene** (also *File → New File…* and the
    Explorer's context menu on a folder).
@@ -109,7 +111,7 @@ in the project.
 | CHGame: Regenerate Sprite Headers | writes every sprite header again |
 | CHGame: Export Scene Header | writes the scene's header now |
 | CHGame: Rename Sprite | renames the file, and the sprite in the scenes |
-| CHGame: Open Config (chgame.ini) | opens it, or creates it with every section |
+| CHGame: Generate Config (chgame.ini) | creates it with every section, or adds what the designer needs to the one there is |
 | CHGame: Show Designer Output | what was written, and why something was not |
 
 ## Development

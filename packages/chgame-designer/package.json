@@ -99,8 +99,8 @@
         "category": "CHGame"
       },
       {
-        "command": "chgame-designer.openConfig",
-        "title": "Open Config (chgame.ini)",
+        "command": "chgame-designer.generateConfig",
+        "title": "Generate Config (chgame.ini)",
         "category": "CHGame"
       },
       {

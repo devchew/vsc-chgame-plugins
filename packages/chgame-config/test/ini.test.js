@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseIni, section, bool, boardOf, configTemplate } from "../src/index.js";
+import { parseIni, section, bool, boardOf, configTemplate, completeConfig, SECTIONS } from "../src/index.js";
 
 test("global keys before the first section, sections after", () => {
   const ini = parseIni(`board=rev1
@@ -57,4 +57,42 @@ test("the template parses into every section", () => {
   assert.equal(section(ini, "emulator").rom_path, "build/x.bin");
   assert.equal(section(ini, "sprites").layout, "groups");
   assert.equal(section(ini, "scenes").export_on_save, "true");
+});
+
+test("completeConfig: a complete file stays as it is", () => {
+  const text = configTemplate({ palette: "p.hex" });
+  const r = completeConfig(text, { sections: ["", ...SECTIONS], opts: { palette: "q.hex" } });
+  assert.deepEqual(r.changes, []);
+  assert.equal(r.text, text);
+});
+
+test("completeConfig: adds missing sections and keys, keeps everything else", () => {
+  const text = "; mine\nboard=rev0\n\n[emulator] ; emu\nrom_path=a.bin\n\n[sprites]\noutput=src/sprites\n# layout=single\n";
+  const r = completeConfig(text, { sections: ["", "sprites", "scenes"], opts: { palette: "sprites/a.hex" } });
+  assert.deepEqual(r.changes, ["palette", "[sprites] dir", "[sprites] header", "[scenes] section"]);
+  for (const line of text.trim().split("\n")) assert.ok(r.text.includes(line), line);
+  const ini = parseIni(r.text);
+  assert.equal(ini.global.board, "rev0");
+  assert.equal(ini.global.palette, "sprites/a.hex");
+  assert.equal(ini.global.chgfx_path, undefined);
+  assert.deepEqual(section(ini, "sprites"), { output: "src/sprites", dir: "sprites", header: "sprites.h" });
+  assert.equal(section(ini, "scenes").export_on_save, "true");
+  assert.equal(section(ini, "emulator").rom_path, "a.bin");
+  // what was added goes into its own section, not after the next one
+  assert.ok(r.text.indexOf("palette=") < r.text.indexOf("[emulator]"));
+  assert.ok(r.text.indexOf("header=sprites.h") < r.text.indexOf("[scenes]"));
+});
+
+test("completeConfig: rom_path at the top moves into [emulator]", () => {
+  const r = completeConfig("rom_path=build/x.chg\nboard=rev1\n", { sections: ["", "emulator"], opts: { romPath: "other.bin" } });
+  assert.deepEqual(r.changes, ["rom_path moved into [emulator]"]);
+  const ini = parseIni(r.text);
+  assert.equal(ini.global.rom_path, undefined);
+  assert.equal(section(ini, "emulator").rom_path, "build/x.chg");
+});
+
+test("completeConfig: a file that starts with a section, CRLF", () => {
+  const r = completeConfig("[scenes]\r\ndir=ui\r\n", { sections: [""], opts: {} });
+  assert.deepEqual(r.changes, ["board"]);
+  assert.match(r.text, /^# board:.*\r\nboard=rev1\r\n\r\n\[scenes\]\r\ndir=ui\r\n$/);
 });

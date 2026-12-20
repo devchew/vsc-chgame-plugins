@@ -37,6 +37,9 @@ output=src/ui/scenes
 export_on_save=true
 ```
 
+Each extension has a command that generates the file: in a workspace without one it
+writes every section, commented; when the file exists it adds only the sections and keys
+that extension needs and the file lacks, and leaves everything else as it is.
 See each extension's README for its keys.
 
 ## Setup

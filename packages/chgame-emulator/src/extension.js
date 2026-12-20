@@ -98,7 +98,7 @@ function warnOldConfig() {
   warnedOldConfig = true;
   vscode.window.showWarningMessage(
     `${CONFIG_FILE}: rom_path has moved to the [emulator] section and is ignored at the top of the file.`,
-    "Open " + CONFIG_FILE
+    "Move It"
   ).then((pick) => { if (pick) generateConfig(); });
 }
 
@@ -129,20 +129,15 @@ async function generateConfig() {
     vscode.window.showErrorMessage("Open a folder first.");
     return;
   }
-  const uri = vscode.Uri.joinPath(folder.uri, CONFIG_FILE);
-  let exists = true;
-  try { await vscode.workspace.fs.stat(uri); } catch { exists = false; }
-
-  if (!exists) {
-    const detected = await autodetectRom();
-    const romPath = detected
-      ? vscode.workspace.asRelativePath(detected, false)
-      : "build/CHGame.ch32v.CHGame/sketch.ino.bin";
-    const text = ini.configTemplate({ romPath });
-    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
-    vscode.window.showInformationMessage(`Created ${CONFIG_FILE}`);
-  }
-  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+  // the emulator's section and the shared keys; the other sections only in a new file.
+  // An old rom_path at the top of the file moves into [emulator].
+  await ini.generateConfig(vscode, folder.uri, {
+    sections: ["", "emulator"],
+    opts: async () => {
+      const detected = await autodetectRom();
+      return { romPath: detected ? vscode.workspace.asRelativePath(detected, false) : undefined };
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

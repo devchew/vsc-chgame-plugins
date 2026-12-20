@@ -3,7 +3,7 @@
 // scene headers, and the commands around them.
 import * as vscode from "vscode";
 import path from "node:path";
-import { CONFIG_FILE, configTemplate, watchConfig } from "@chgame/config";
+import { CONFIG_FILE, generateConfig, watchConfig } from "@chgame/config";
 import { Project, EXCLUDE, textOf, exists } from "./project.js";
 import { registerSceneEditor, SCENE_VIEW } from "./editors/sceneEditor.js";
 import { registerSpriteEditor, SPRITE_VIEW, renameSprite } from "./editors/spriteEditor.js";
@@ -180,7 +180,7 @@ export function activate(context) {
     if (!uri) throw new Error("open a .chgspr sprite first");
     await renameSprite(uri);
   });
-  reg("chgame-designer.openConfig", () => openConfig(projects));
+  reg("chgame-designer.generateConfig", () => generateProjectConfig(projects));
   reg("chgame-designer.showLog", () => log.show());
   // for the integration test (integration/suite.cjs)
   return { sessions: ext.sessions };
@@ -343,16 +343,14 @@ async function newScene(projects, uri) {
 }
 
 /** @param {Projects} projects */
-async function openConfig(projects) {
+async function generateProjectConfig(projects) {
   const p = await pickProject(projects);
   if (!p) return;
-  const uri = vscode.Uri.joinPath(p.folder.uri, CONFIG_FILE);
-  if (!(await exists(uri))) {
-    const palette = await p.guessPalette();
-    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(configTemplate({ palette })));
-    vscode.window.showInformationMessage(`Created ${CONFIG_FILE}`);
-  }
-  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+  // the designer's own sections and the shared keys; [emulator] only in a new file
+  await generateConfig(vscode, p.folder.uri, {
+    sections: ["", "sprites", "scenes"],
+    opts: async () => ({ palette: await p.guessPalette() }),
+  });
 }
 
 // ---------------------------------------------------------------------------

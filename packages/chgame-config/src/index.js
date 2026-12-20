@@ -126,53 +126,215 @@ export function watchConfig(vscode, folder, cb) {
 }
 
 /**
+ * @typedef {{ romPath?: string, palette?: string }} TemplateOptions
+ * @typedef {{ key: string, help: string[], value: (o: TemplateOptions) => string | undefined,
+ *             fallback?: string, legacyGlobal?: boolean }} TemplateKey
+ *   value undefined: the key is written commented out, with fallback as its example.
+ *   legacyGlobal: older chgame.ini files had this key at the top; it is moved here.
+ * @typedef {{ section: string, help?: string[], keys: TemplateKey[] }} TemplateBlock
+ */
+
+const HEADER = [
+  "CHGame project configuration, read by the CHGame VS Code extensions.",
+  "Keys before the first [section] are shared; each extension has its own section.",
+  "Paths are relative to the workspace root, or absolute. Comments start with # or ;.",
+];
+
+/** @type {TemplateBlock[]} section "" = the global keys */
+const BLOCKS = [
+  { section: "", keys: [
+    { key: "board", value: () => "rev1",
+      help: ["board: the CHGame board. rev1 = CHGame Rev1 / Rev 1.5 (default), rev0 = CHGame Rev0."] },
+    { key: "palette", value: (o) => o.palette, fallback: "sprites/palette.hex",
+      help: ["palette: the 16-colour palette of the sprites, a Lospec .hex file (one RRGGBB a line,", "  RGB444 colours only). Index 15 is transparent."] },
+    { key: "chgfx_path", value: () => undefined, fallback: "",
+      help: ["chgfx_path: the CHGfx library sources, for the fonts in the UI Designer. Only needed", "  when they are not found in Arduino15, PlatformIO or lib/ of the project."] },
+  ] },
+  { section: "emulator", keys: [
+    { key: "rom_path", value: (o) => o.romPath || "build/CHGame.ch32v.CHGame/sketch.ino.bin", legacyGlobal: true,
+      help: ["rom_path: the program to run: .bin, .hex, .elf, .chg or .chgame. The emulator", "  reloads it every time it changes. Without rom_path the newest *.ino.bin (Arduino)", "  or .pio/build/*/firmware.bin (PlatformIO) in the workspace is used.", "  A .chg / .chgame names its own board."] },
+  ] },
+  { section: "sprites", keys: [
+    { key: "dir", value: () => "sprites",
+      help: ["dir: where \"New Sprite\" puts .chgspr files. Sprites right in this folder go into", "  the main header; sprites anywhere else are grouped by their \"group\" field, or", "  by the name of their folder."] },
+    { key: "output", value: () => undefined, fallback: "src/sprites",
+      help: ["output: the folder for the generated C headers. Without it no headers are written."] },
+    { key: "layout", value: () => "groups",
+      help: ["layout: single = everything in one header; files = one header a sprite;", "  groups = one header a group (default)."] },
+    { key: "header", value: () => "sprites.h",
+      help: ["header: the main header, with the palette and SPRITE_TRANSPARENT."] },
+  ] },
+  { section: "scenes", keys: [
+    { key: "dir", value: () => "scenes", help: ["dir: where \"New Scene\" puts .chgscr files."] },
+    { key: "output", value: () => undefined, fallback: "src/ui/scenes",
+      help: ["output: the folder for the generated scene headers (default: next to the .chgscr)."] },
+    { key: "export_on_save", value: () => "true",
+      help: ["export_on_save: write <output>/<scene>.h every time a scene is saved."] },
+  ] },
+];
+
+/** The sections of the template, without the global keys. */
+export const SECTIONS = BLOCKS.filter((b) => b.section).map((b) => b.section);
+
+/** @param {TemplateKey} k @param {TemplateOptions} o @param {string} [value] */
+function renderKey(k, o, value = k.value(o)) {
+  const line = value === undefined ? `# ${k.key}=${k.fallback ?? ""}` : `${k.key}=${value}`;
+  return [...k.help.map((h) => `# ${h}`), line];
+}
+
+/** @param {TemplateBlock} b @param {TemplateOptions} o */
+function renderBlock(b, o) {
+  const keys = b.keys.map((k) => renderKey(k, o));
+  // the global keys are spaced out, the keys of a section are not
+  const body = b.section ? keys.flat() : keys.flatMap((k, i) => (i ? ["", ...k] : k));
+  return [...(b.section ? [`[${b.section}]`] : []), ...body];
+}
+
+/**
  * A new chgame.ini with every section, commented.
- * @param {{ romPath?: string, palette?: string }} [opts]
+ * @param {TemplateOptions} [opts]
  */
 export function configTemplate(opts = {}) {
-  const rom = opts.romPath || "build/CHGame.ch32v.CHGame/sketch.ino.bin";
-  const palette = opts.palette ? `palette=${opts.palette}` : "# palette=sprites/palette.hex";
-  return `# CHGame project configuration, read by the CHGame VS Code extensions.
-# Keys before the first [section] are shared; each extension has its own section.
-# Paths are relative to the workspace root, or absolute. Comments start with # or ;.
+  const parts = [HEADER.map((h) => `# ${h}`), ...BLOCKS.map((b) => renderBlock(b, opts))];
+  return parts.map((p) => p.join("\n")).join("\n\n") + "\n";
+}
 
-# board: the CHGame board. rev1 = CHGame Rev1 / Rev 1.5 (default), rev0 = CHGame Rev0.
-board=rev1
+/**
+ * What an existing chgame.ini is missing for some extension, filled in without touching
+ * anything else in the file (comments, order, values).
+ *   - a missing section is added at the end, every key with its help;
+ *   - a missing key of a section that is there is added at the end of that section,
+ *     unless the file has it commented out (# key=...): left out on purpose. Keys the
+ *     template itself has commented out are not added to an existing section;
+ *   - a legacyGlobal key at the top of the file (rom_path of older files) moves into its
+ *     section, when that section does not set it already.
+ * @param {string} text  the chgame.ini as it is
+ * @param {{ sections: string[], opts?: TemplateOptions }} want  "" for the global keys
+ * @returns {{ text: string, changes: string[] }}  changes: what was added or moved, for people
+ */
+export function completeConfig(text, { sections, opts = {} }) {
+  const eol = /\r\n/.test(text) ? "\r\n" : "\n";
+  const lines = String(text).split(/\r?\n/);
+  if (lines.length && lines[lines.length - 1] === "") lines.pop();
+  /** @type {string[]} */
+  const changes = [];
 
-# palette: the 16-colour palette of the sprites, a Lospec .hex file (one RRGGBB a line,
-#   RGB444 colours only). Index 15 is transparent.
-${palette}
+  /** regions: "" = global, then one per section header (repeated sections: the last one gets new keys) */
+  const regions = () => {
+    /** @type {Map<string, { start: number, end: number }>} start: first line after the header, end: after the last non-blank line */
+    const map = new Map();
+    let name = "", start = 0;
+    const close = (/** @type {number} */ end) => {
+      let e = end;
+      while (e > start && !lines[e - 1].trim()) e--;
+      map.set(name, { start, end: e });
+    };
+    lines.forEach((l, i) => {
+      const m = /^\s*\[\s*([^\]]*?)\s*\]/.exec(l);
+      if (!m) return;
+      close(i);
+      name = m[1].toLowerCase();
+      start = i + 1;
+    });
+    close(lines.length);
+    return map;
+  };
+  const keyLine = (/** @type {string} */ key, /** @type {boolean} */ commented) =>
+    new RegExp(`^\\s*${commented ? "[#;]\\s*" : ""}${key}\\s*=`, "i");
+  const findLine = (/** @type {{ start: number, end: number }} */ r, /** @type {string} */ key, /** @type {boolean} */ commented) => {
+    for (let i = r.start; i < r.end; i++) if (keyLine(key, commented).test(lines[i])) return i;
+    return -1;
+  };
 
-# chgfx_path: the CHGfx library sources, for the fonts in the UI Designer. Only needed
-#   when they are not found in Arduino15, PlatformIO or lib/ of the project.
-# chgfx_path=
+  // legacy keys at the top move into their sections
+  const values = { ...opts };
+  /** @type {Map<string, string>} section.key -> value taken from the top */
+  const moved = new Map();
+  for (const b of BLOCKS) {
+    if (!b.section || !sections.includes(b.section)) continue;
+    for (const k of b.keys) {
+      if (!k.legacyGlobal) continue;
+      const ini = parseIni(lines.join("\n"));
+      if (ini.global[k.key] === undefined || section(ini, b.section)[k.key] !== undefined) continue;
+      const at = findLine(regions().get("") || { start: 0, end: 0 }, k.key, false);
+      if (at < 0) continue;
+      moved.set(`${b.section}.${k.key}`, ini.global[k.key]);
+      lines.splice(at, 1);
+      changes.push(`${k.key} moved into [${b.section}]`);
+    }
+  }
 
-[emulator]
-# rom_path: the program to run: .bin, .hex, .elf, .chg or .chgame. The emulator
-#   reloads it every time it changes. Without rom_path the newest *.ino.bin (Arduino)
-#   or .pio/build/*/firmware.bin (PlatformIO) in the workspace is used.
-#   A .chg / .chgame names its own board.
-rom_path=${rom}
+  for (const b of BLOCKS) {
+    if (!sections.includes(b.section)) continue;
+    const ini = parseIni(lines.join("\n"));
+    const has = b.section ? ini.sections[b.section] : ini.global;
+    const r = regions().get(b.section);
+    if (!has || !r) {
+      // a new section at the end
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      const block = b.keys.map((k) => renderKey(k, values, moved.get(`${b.section}.${k.key}`) ?? k.value(values)));
+      lines.push(...(lines.length ? [""] : []), `[${b.section}]`, ...block.flat());
+      if (!moved.has(`${b.section}.rom_path`)) changes.push(`[${b.section}] section`);
+      continue;
+    }
+    /** @type {string[]} */
+    const add = [];
+    for (const k of b.keys) {
+      const value = moved.get(`${b.section}.${k.key}`) ?? k.value(values);
+      if (has[k.key] !== undefined || value === undefined || findLine(r, k.key, true) >= 0) continue;
+      add.push(...renderKey(k, values, value));
+      if (!moved.has(`${b.section}.${k.key}`)) changes.push(b.section ? `[${b.section}] ${k.key}` : k.key);
+    }
+    if (!add.length) continue;
+    // global keys: a blank line between them and what is above or below
+    const before = !b.section && r.end > r.start ? [""] : [];
+    const after = !b.section && r.end === r.start && r.end < lines.length ? [""] : [];
+    lines.splice(r.end, 0, ...before, ...add, ...after);
+  }
+  return { text: lines.join(eol) + eol, changes };
+}
 
-[sprites]
-# dir: where "New Sprite" puts .chgspr files. Sprites right in this folder go into
-#   the main header; sprites anywhere else are grouped by their "group" field, or
-#   by the name of their folder.
-dir=sprites
-# output: the folder for the generated C headers. Without it no headers are written.
-# output=src/sprites
-# layout: single = everything in one header; files = one header a sprite;
-#   groups = one header a group (default).
-layout=groups
-# header: the main header, with the palette and SPRITE_TRANSPARENT.
-header=sprites.h
-
-[scenes]
-# dir: where "New Scene" puts .chgscr files.
-dir=scenes
-# output: the folder for the generated scene headers (default: next to the .chgscr).
-# output=src/ui/scenes
-# export_on_save: write <output>/<scene>.h every time a scene is saved.
-export_on_save=true
-`;
+/**
+ * The "generate chgame.ini" command of an extension: creates the file from the template,
+ * or, when there is one, offers to add what this extension needs and it lacks (see
+ * completeConfig). Unsaved changes of an open chgame.ini are kept: the edit goes into
+ * that document, then it is saved. Opens the file in the end.
+ * @param {typeof import("vscode")} vscode
+ * @param {import("vscode").Uri} folderUri
+ * @param {{ sections: string[], opts?: () => Promise<TemplateOptions> | TemplateOptions }} want
+ * @returns {Promise<"created" | "completed" | "complete" | "cancelled">}
+ */
+export async function generateConfig(vscode, folderUri, want) {
+  const uri = vscode.Uri.joinPath(folderUri, CONFIG_FILE);
+  const show = async () => vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+  let there = true;
+  try { await vscode.workspace.fs.stat(uri); } catch { there = false; }
+  const opts = (await want.opts?.()) || {};
+  if (!there) {
+    await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(configTemplate(opts)));
+    await show();
+    vscode.window.showInformationMessage(`Created ${CONFIG_FILE}.`);
+    return "created";
+  }
+  const doc = await vscode.workspace.openTextDocument(uri);
+  const { text, changes } = completeConfig(doc.getText(), { sections: want.sections, opts });
+  if (!changes.length) {
+    await show();
+    vscode.window.showInformationMessage(`${CONFIG_FILE} already has every setting.`);
+    return "complete";
+  }
+  const ADD = "Add", OPEN = "Just Open";
+  const pick = await vscode.window.showInformationMessage(
+    `${CONFIG_FILE} already exists. Add what is missing?`,
+    { modal: true, detail: `${changes.join("\n")}\n\nNothing else in the file changes.` },
+    ADD, OPEN
+  );
+  if (pick === OPEN) await show();
+  if (pick !== ADD) return "cancelled";
+  const edit = new vscode.WorkspaceEdit();
+  edit.replace(uri, new vscode.Range(0, 0, doc.lineCount, 0), text);
+  await vscode.workspace.applyEdit(edit);
+  await doc.save();
+  await show();
+  return "completed";
 }
