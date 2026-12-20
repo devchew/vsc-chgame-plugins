@@ -1,5 +1,11 @@
 # chgame-emulator
 
+## 0.1.2
+
+### Patch Changes
+
+- 890e028: The extension now lives in the [vsc-chgame-plugins](https://github.com/devchew/vsc-chgame-plugins) monorepo: repository, issue and README links point there.
+
 ## 0.1.1
 
 ### Patch Changes
