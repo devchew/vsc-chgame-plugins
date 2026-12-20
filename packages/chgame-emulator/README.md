@@ -1,8 +1,9 @@
 # CHGame Emulator for VS Code
 
 Run [CHGame](https://github.com/bateske/CH32SerialBoot) games (WCH CH32X035, RISC-V,
-128x128 ST7735) right inside VS Code. The emulator panel reloads the game every time
-your build output changes, so the loop is: edit → build → watch it restart.
+128x128 ST7735) right inside VS Code. The emulator panel watches your build output:
+when a new build lands it says so and runs it when you click **Reload** (or right away,
+with `auto_reload=true`), so the loop is: edit → build → reload.
 
 The emulator itself is [joyrider3774/chgame_emulator](https://github.com/joyrider3774/chgame_emulator)
 (MIT), compiled to WebAssembly; this extension only wraps it in a webview.
@@ -13,8 +14,8 @@ Inspired by [devchew/arducode](https://github.com/devchew/arducode).
 - **CHGame: Open CHGame Emulator** (command palette) opens the emulator beside the
   editor and runs the project's program (see *Which program runs* below).
 - **Open in CHGame Emulator**: right-click a `.bin`, `.hex`, `.elf`, `.chg` or
-  `.chgame` in the Explorer. That file is then watched and reloaded on change,
-  until you click **Use project build** in the panel.
+  `.chgame` in the Explorer. That file is then watched for new builds, until you
+  click **Use project build** in the panel.
 - **CHGame: Reload Game in CHGame Emulator**, or **⟳ Reload** in the panel.
 - **CHGame: Generate chgame.ini (Emulator)** writes a `chgame.ini` with every section
   of every CHGame extension (the UI Designer's command does the same). When the file
@@ -24,7 +25,10 @@ Inspired by [devchew/arducode](https://github.com/devchew/arducode).
   hold <kbd>Shift</kbd> while dropping) or press <kbd>F3</kbd> in the emulator
   to run a file once.
 
-Click the screen first so it gets the keyboard.
+Click the screen first so it gets the keyboard. While another tab covers the emulator
+the game pauses, and it goes on when the emulator shows again; `pause_when_hidden=false`
+turns that off. While it is visible it pauses only when you ask (P or **Pause**). The bar under the toolbar has buttons for the
+keys below that are not for the game itself (Reset, Pause, fast forward, GIF, …).
 
 | | |
 |---|---|
@@ -47,6 +51,10 @@ Click the screen first so it gets the keyboard.
    *Sketch → Export Compiled Binary* puts it in `build/<board>/`) or
    `.pio/build/*/firmware.bin` (PlatformIO). New builds are picked up automatically.
 
+Switching tabs keeps the game where it was. A new build (or another `rom_path` or
+`board` in `chgame.ini`) does not restart a running game: a notice with **Reload**
+shows above the screen. With `auto_reload=true` it runs as soon as it is written.
+
 ### chgame.ini
 
 `chgame.ini` is shared by all CHGame extensions: keys before the first section are
@@ -59,6 +67,10 @@ board=rev1
 [emulator]
 # relative to the workspace root, or absolute
 rom_path=build/CHGame.ch32v.CHGame/MyGame.ino.bin
+# true: run every new build at once; false (default): a notice, then Reload
+auto_reload=false
+# pause the game while the emulator tab is not visible (default true)
+pause_when_hidden=true
 ```
 
 Before 0.2.0 `rom_path` stood at the top of the file; it is now only read from
@@ -70,8 +82,8 @@ nothing on the other, as on the real hardware.
 Saves (EEPROM emulation) and the emulated microSD card are kept in the webview's
 IndexedDB.
 
-Without `chgame.ini` (or without these keys in it) the settings `chgame.emulator.romPath`
-and `chgame.board` are used; when they are empty too, the newest build in the workspace
+Without `chgame.ini` (or without these keys in it) the settings `chgame.emulator.romPath`,
+`chgame.emulator.autoReload`, `chgame.emulator.pauseWhenHidden` and `chgame.board` are used; when they are empty too, the newest build in the workspace
 and the board picked in the panel.
 
 ## Development

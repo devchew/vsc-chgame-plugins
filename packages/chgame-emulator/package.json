@@ -1,7 +1,7 @@
 {
   "name": "chgame-emulator",
   "displayName": "CHGame Emulator",
-  "description": "Run CHGame (CH32X035 RISC-V handheld) games inside VS Code, with auto-reload after every build. Based on joyrider3774/chgame_emulator.",
+  "description": "Run CHGame (CH32X035 RISC-V handheld) games inside VS Code, with a notice (or auto-reload) after every build. Based on joyrider3774/chgame_emulator.",
   "version": "0.2.0",
   "private": true,
   "publisher": "devchew",
@@ -94,6 +94,18 @@
           "default": "",
           "scope": "resource",
           "markdownDescription": "The program to run, when `chgame.ini` has no `[emulator] rom_path`. Relative to the workspace folder, or absolute. Empty: the newest `*.ino.bin` or `.pio/build/*/firmware.bin`."
+        },
+        "chgame.emulator.autoReload": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "markdownDescription": "Run every new build as soon as it is written (the game starts over), when `chgame.ini` has no `[emulator] auto_reload`. Off: the emulator says a new build is ready and waits for **Reload**."
+        },
+        "chgame.emulator.pauseWhenHidden": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "markdownDescription": "Pause the game while the emulator tab is not visible (another tab in front of it), when `chgame.ini` has no `[emulator] pause_when_hidden`."
         }
       }
     }

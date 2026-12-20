@@ -65,6 +65,14 @@ function activate(context) {
 
     vscode.window.registerWebviewPanelSerializer(VIEW_TYPE, {
       async deserializeWebviewPanel(webviewPanel, state) {
+        if (!webviewPanel.options.retainContextWhenHidden) {
+          // a panel from before retainContextWhenHidden: its options cannot be
+          // changed, and without it every tab switch restarts the game. Swap it
+          // for a new one in the same place.
+          const column = webviewPanel.viewColumn;
+          webviewPanel.dispose();
+          webviewPanel = createWebviewPanel(column);
+        }
         const panel = new EmulatorPanel(webviewPanel, context);
         if (state && state.pinnedRom) {
           await panel.usePinnedRom(vscode.Uri.parse(state.pinnedRom));
@@ -82,13 +90,22 @@ function deactivate() {}
 // chgame.ini
 // ---------------------------------------------------------------------------
 
-/** rom_path from [emulator], board from the global keys. */
+/**
+ * [emulator] rom_path / auto_reload / pause_when_hidden, board from the global keys.
+ * @returns {Promise<{ rom_path?: string, board?: string, autoReload: boolean, pauseWhenHidden: boolean }>}
+ */
 async function readConfig() {
   const folder = vscode.workspace.workspaceFolders?.[0];
-  if (!folder) return {};
+  if (!folder) return { autoReload: false, pauseWhenHidden: true };
   const cfg = await ini.readConfig(vscode, folder.uri);
-  if (cfg.global.rom_path && !ini.section(cfg, "emulator").rom_path) warnOldConfig();
-  return { rom_path: ini.section(cfg, "emulator").rom_path || undefined, board: ini.boardOf(cfg) };
+  const emu = ini.section(cfg, "emulator");
+  if (cfg.global.rom_path && !emu.rom_path) warnOldConfig();
+  return {
+    rom_path: emu.rom_path || undefined,
+    board: ini.boardOf(cfg),
+    autoReload: ini.bool(emu.auto_reload, false),
+    pauseWhenHidden: ini.bool(emu.pause_when_hidden, true),
+  };
 }
 
 let warnedOldConfig = false;
@@ -137,6 +154,18 @@ async function generateConfig() {
 // The emulator panel
 // ---------------------------------------------------------------------------
 
+/** @param {vscode.ViewColumn | undefined} viewColumn */
+function createWebviewPanel(viewColumn) {
+  return vscode.window.createWebviewPanel(
+    VIEW_TYPE,
+    "CHGame Emulator",
+    { viewColumn: viewColumn ?? vscode.ViewColumn.Beside, preserveFocus: true },
+    // keep the running game when the tab is hidden: without this VS Code
+    // throws the page away and the emulator starts over on every tab switch
+    { retainContextWhenHidden: true }
+  );
+}
+
 class EmulatorPanel {
   /** @param {vscode.ExtensionContext} context */
   static show(context) {
@@ -144,13 +173,7 @@ class EmulatorPanel {
       current.panel.reveal(undefined, true);
       return current;
     }
-    const webviewPanel = vscode.window.createWebviewPanel(
-      VIEW_TYPE,
-      "CHGame Emulator",
-      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-      {}
-    );
-    return new EmulatorPanel(webviewPanel, context);
+    return new EmulatorPanel(createWebviewPanel(vscode.ViewColumn.Beside), context);
   }
 
   /**
@@ -165,12 +188,16 @@ class EmulatorPanel {
     /** a file chosen by hand (context menu / dialog) wins over chgame.ini */
     this.pinned = false;
     this.webviewReady = false;
+    /** a program is running in the webview (not "no program" / "waiting for ...") */
+    this.running = false;
+    /** @type {string | undefined} the board from chgame.ini at the last load */
+    this.loadedBoard = undefined;
     /** @type {vscode.Disposable[]} */
     this.romWatchers = [];
     /** @type {vscode.Disposable[]} */
     this.disposables = [];
     /** @type {NodeJS.Timeout | undefined} */
-    this.reloadTimer = undefined;
+    this.buildTimer = undefined;
 
     current = this;
     vscode.commands.executeCommand("setContext", "chgameEmulator.open", true);
@@ -182,13 +209,12 @@ class EmulatorPanel {
 
     panel.webview.onDidReceiveMessage((m) => this.onMessage(m), undefined, this.disposables);
     panel.onDidDispose(() => this.dispose(), undefined, this.disposables);
+    // another tab in front of the emulator: the page pauses the game
+    panel.onDidChangeViewState(() => this.post({ type: "visibility", visible: panel.visible }), undefined, this.disposables);
 
-    // chgame.ini changes: pick up a new rom_path / board
+    // chgame.ini changes: a new rom_path / board counts as a new build
     const folder = vscode.workspace.workspaceFolders?.[0];
-    if (folder) {
-      const onIni = () => { if (!this.pinned) this.useConfiguredRom(); else this.scheduleReload(); };
-      this.disposables.push(ini.watchConfig(vscode, folder, onIni));
-    }
+    if (folder) this.disposables.push(ini.watchConfig(vscode, folder, () => this.onConfigChanged()));
   }
 
   dispose() {
@@ -196,7 +222,7 @@ class EmulatorPanel {
       current = undefined;
       vscode.commands.executeCommand("setContext", "chgameEmulator.open", false);
     }
-    clearTimeout(this.reloadTimer);
+    clearTimeout(this.buildTimer);
     this.romWatchers.forEach((d) => d.dispose());
     this.disposables.forEach((d) => d.dispose());
   }
@@ -204,15 +230,32 @@ class EmulatorPanel {
   /** Run whatever chgame.ini says, or the newest build. */
   async useConfiguredRom() {
     this.pinned = false;
-    const cfg = await readConfig();
-    if (cfg.rom_path) {
-      this.setRom(resolveInWorkspace(cfg.rom_path));
-      this.watchAutodetect(false);
-    } else {
-      this.setRom(await autodetectRom());
-      this.watchAutodetect(true);
-    }
+    await this.resolveConfiguredRom(await readConfig());
     await this.reload();
+  }
+
+  /**
+   * Watch the program chgame.ini names, or the newest build, without loading it.
+   * @param {Awaited<ReturnType<typeof readConfig>>} cfg
+   */
+  async resolveConfiguredRom(cfg) {
+    const uri = cfg.rom_path ? resolveInWorkspace(cfg.rom_path) : await autodetectRom();
+    if (uri?.toString() !== this.romUri?.toString()) this.setRom(uri);
+    this.watchAutodetect(!cfg.rom_path);
+  }
+
+  /** chgame.ini or a chgame.* setting changed. */
+  async onConfigChanged() {
+    const cfg = await readConfig();
+    this.postSettings(cfg);
+    const before = this.romUri?.toString();
+    if (!this.pinned) await this.resolveConfiguredRom(cfg);
+    if (this.romUri?.toString() !== before || (this.running && cfg.board !== this.loadedBoard)) this.scheduleNewBuild();
+  }
+
+  /** @param {Awaited<ReturnType<typeof readConfig>>} cfg */
+  postSettings(cfg) {
+    this.post({ type: "settings", pauseWhenHidden: cfg.pauseWhenHidden });
   }
 
   /** @param {vscode.Uri} uri */
@@ -231,8 +274,8 @@ class EmulatorPanel {
     if (!uri) return;
     const dir = vscode.Uri.file(path.dirname(uri.fsPath));
     const w = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(dir, path.basename(uri.fsPath)));
-    w.onDidChange(() => this.scheduleReload());
-    w.onDidCreate(() => this.scheduleReload());
+    w.onDidChange(() => this.scheduleNewBuild());
+    w.onDidCreate(() => this.scheduleNewBuild());
     this.romWatchers.push(w);
   }
 
@@ -242,6 +285,7 @@ class EmulatorPanel {
    * @param {boolean} on
    */
   watchAutodetect(on) {
+    if (on && this.autoWatcher) return;
     if (this.autoWatcher) { this.autoWatcher.dispose(); this.autoWatcher = undefined; }
     if (!on) return;
     const w = vscode.workspace.createFileSystemWatcher(AUTODETECT_GLOB);
@@ -249,7 +293,7 @@ class EmulatorPanel {
       if (this.pinned) return;
       const newest = await autodetectRom();
       if (newest && newest.toString() !== this.romUri?.toString()) this.setRom(newest);
-      this.scheduleReload();
+      this.scheduleNewBuild();
     };
     w.onDidChange(pick);
     w.onDidCreate(pick);
@@ -258,9 +302,21 @@ class EmulatorPanel {
   }
 
   /** Builds write the file in several steps: wait until it settles. */
-  scheduleReload() {
-    clearTimeout(this.reloadTimer);
-    this.reloadTimer = setTimeout(() => this.reload(), 400);
+  scheduleNewBuild() {
+    clearTimeout(this.buildTimer);
+    this.buildTimer = setTimeout(() => this.onNewBuild(), 400);
+  }
+
+  /**
+   * A new build (or another program from chgame.ini): run it right away with
+   * auto_reload, or when nothing runs yet; else tell the player and let the
+   * game go on until Reload.
+   */
+  async onNewBuild() {
+    if (!this.webviewReady) return;
+    const cfg = await readConfig();
+    if (cfg.autoReload || !this.running) await this.reload();
+    else if (this.romUri) this.post({ type: "update", label: vscode.workspace.asRelativePath(this.romUri) });
   }
 
   async reload() {
@@ -268,6 +324,7 @@ class EmulatorPanel {
     const uri = this.romUri;
     const pinnedRom = this.pinned && uri ? uri.toString() : undefined;
     if (!uri) {
+      this.running = false;
       this.post({
         type: "noRom",
         text: "No program found. Build your sketch (Arduino: Sketch → Export Compiled Binary), " +
@@ -280,6 +337,7 @@ class EmulatorPanel {
     try {
       data = await vscode.workspace.fs.readFile(uri);
     } catch (e) {
+      this.running = false;
       this.post({
         type: "noRom",
         text: `Waiting for ${vscode.workspace.asRelativePath(uri)} (not built yet?)`,
@@ -288,6 +346,8 @@ class EmulatorPanel {
       return;
     }
     const { board } = await readConfig();
+    this.running = true;
+    this.loadedBoard = board;
     this.post({
       type: "load",
       name: path.basename(uri.fsPath),
@@ -313,6 +373,8 @@ class EmulatorPanel {
     switch (m && m.type) {
       case "ready":
         this.webviewReady = true;
+        this.postSettings(await readConfig());
+        this.post({ type: "visibility", visible: this.panel.visible });
         await this.reload();
         break;
       case "reload":
@@ -367,6 +429,23 @@ class EmulatorPanel {
     <option value="rev0">Rev0</option>
   </select>
   <span id="status">Starting the emulator${versionLabel}…</span>
+</div>
+<div id="actions" role="toolbar" aria-label="Emulator">
+  <button data-code="F2" title="Reset the game (F2)">Reset</button>
+  <button data-code="F4" title="Back to the bootloader (F4)">Bootloader</button>
+  <button data-code="KeyP" title="Pause / resume (P)">⏸ Pause</button>
+  <button data-code="Tab" data-hold title="Fast forward while held down (Tab)">⏩ Fast</button>
+  <button data-code="KeyR" title="Rotate the screen (R)">Rotate</button>
+  <button data-code="F6" title="Record a GIF; again: stop and save it (F6)">● GIF</button>
+  <button data-code="F7" title="Sound through the piezo / the bare pin signal (F7)">Piezo</button>
+  <button data-code="F9" title="Stats overlay (F9)">Stats</button>
+  <button data-code="Minus" title="Volume down (-)">Vol −</button>
+  <button data-code="Equal" title="Volume up (+)">Vol +</button>
+</div>
+<div id="update" role="status" hidden>
+  <span id="update-text"></span>
+  <button id="btn-update" title="Load the new build (restarts the game)">⟳ Reload</button>
+  <button id="btn-update-dismiss" title="Keep playing; the notice comes back with the next build">✕</button>
 </div>
 <div id="stage">
   <canvas id="canvas" tabindex="0"></canvas>

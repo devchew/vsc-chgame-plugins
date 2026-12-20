@@ -105,6 +105,8 @@ export const SETTINGS = {
   palette: "palette",
   chgfx_path: "chgfxPath",
   "emulator.rom_path": "emulator.romPath",
+  "emulator.auto_reload": "emulator.autoReload",
+  "emulator.pause_when_hidden": "emulator.pauseWhenHidden",
   "sprites.dir": "sprites.dir",
   "sprites.output": "sprites.output",
   "sprites.layout": "sprites.layout",
@@ -216,7 +218,11 @@ const BLOCKS = [
   ] },
   { section: "emulator", keys: [
     { key: "rom_path", value: (o) => o.romPath || "build/CHGame.ch32v.CHGame/sketch.ino.bin", legacyGlobal: true,
-      help: ["rom_path: the program to run: .bin, .hex, .elf, .chg or .chgame. The emulator", "  reloads it every time it changes. Without rom_path the newest *.ino.bin (Arduino)", "  or .pio/build/*/firmware.bin (PlatformIO) in the workspace is used.", "  A .chg / .chgame names its own board."] },
+      help: ["rom_path: the program to run: .bin, .hex, .elf, .chg or .chgame. The emulator", "  watches it for new builds. Without rom_path the newest *.ino.bin (Arduino)", "  or .pio/build/*/firmware.bin (PlatformIO) in the workspace is used.", "  A .chg / .chgame names its own board."] },
+    { key: "auto_reload", value: () => "false",
+      help: ["auto_reload: true = run every new build as soon as it is written (the game starts", "  over); false = say in the emulator that there is one and wait for Reload (default)."] },
+    { key: "pause_when_hidden", value: () => "true",
+      help: ["pause_when_hidden: pause the game while the emulator tab is not visible (default true)."] },
   ] },
   { section: "sprites", keys: [
     { key: "dir", value: () => "sprites",

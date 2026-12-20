@@ -15,6 +15,8 @@
   var canvas = document.getElementById("canvas");
   var stage = document.getElementById("stage");
   var configBtn = document.getElementById("btn-config");
+  var updateBar = document.getElementById("update");
+  var updateText = document.getElementById("update-text");
 
   var ready = false;
   var pending = null; // [name, bytes, label] waiting for the emulator to start
@@ -72,6 +74,7 @@
         ready = true;
         if (pending) { var p = pending; pending = null; start(p[0], p[1], p[2]); }
         vscode.postMessage({ type: "ready" });
+        updateHiddenPause();
       };
       try { FS.syncfs(true, function () { done(); }); } catch (e) { done(); }
     }],
@@ -103,7 +106,19 @@
         setStatus("Got an empty file for " + (m.label || m.name), true);
         return;
       }
+      updateBar.hidden = true;
       start(m.name, bytes, m.label);
+    } else if (m.type === "update") {
+      // a new build: the game goes on until the player reloads
+      updateText.textContent = "New build of " + m.label + " · " + new Date().toLocaleTimeString();
+      updateBar.hidden = false;
+    } else if (m.type === "settings") {
+      pauseWhenHidden = m.pauseWhenHidden !== false;
+      saveState({ pauseWhenHidden: pauseWhenHidden });
+      updateHiddenPause();
+    } else if (m.type === "visibility") {
+      panelVisible = m.visible !== false;
+      updateHiddenPause();
     } else if (m.type === "noRom") {
       saveState({ pinnedRom: m.pinnedRom });
       configBtn.hidden = !m.pinnedRom;
@@ -118,6 +133,14 @@
   });
   document.getElementById("btn-open").addEventListener("click", function () {
     vscode.postMessage({ type: "pickFile" });
+  });
+  document.getElementById("btn-update").addEventListener("click", function () {
+    updateBar.hidden = true;
+    vscode.postMessage({ type: "reload" });
+  });
+  document.getElementById("btn-update-dismiss").addEventListener("click", function () {
+    updateBar.hidden = true;
+    canvas.focus();
   });
   configBtn.addEventListener("click", function () {
     vscode.postMessage({ type: "useConfigured" });
@@ -149,6 +172,88 @@
     if (!f) return;
     f.arrayBuffer().then(function (buf) { start(f.name, new Uint8Array(buf), f.name); });
   });
+
+  // ---- the action bar: the emulator's own keys, as buttons ----
+
+  // code -> [key, keyCode]. SDL takes the scancode from code; keyCode for
+  // anything that still reads it (KeyboardEvent's init ignores keyCode).
+  var KEYS = {
+    F2: ["F2", 113], F4: ["F4", 115], F6: ["F6", 117], F7: ["F7", 118], F9: ["F9", 120],
+    KeyP: ["p", 80], KeyR: ["r", 82], Tab: ["Tab", 9], Minus: ["-", 189], Equal: ["=", 187],
+  };
+
+  function sendKey(type, code) {
+    var k = KEYS[code];
+    var ev = new KeyboardEvent(type, { key: k[0], code: code, bubbles: true, cancelable: true });
+    Object.defineProperty(ev, "keyCode", { get: function () { return k[1]; } });
+    Object.defineProperty(ev, "which", { get: function () { return k[1]; } });
+    canvas.dispatchEvent(ev);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("#actions button[data-code]"), function (b) {
+    var code = b.getAttribute("data-code");
+    if (b.hasAttribute("data-hold")) {
+      // fast forward runs while Tab is down: hold the button
+      var held = false;
+      var release = function () {
+        if (!held) return;
+        held = false;
+        b.classList.remove("held");
+        sendKey("keyup", code);
+        canvas.focus();
+      };
+      b.addEventListener("pointerdown", function (e) {
+        if (e.button !== 0) return;
+        canvas.focus();
+        held = true;
+        b.classList.add("held");
+        b.setPointerCapture(e.pointerId);
+        sendKey("keydown", code);
+      });
+      b.addEventListener("pointerup", release);
+      b.addEventListener("pointercancel", release);
+      b.addEventListener("lostpointercapture", release);
+      window.addEventListener("blur", release);
+    } else {
+      b.addEventListener("click", function () {
+        // the keyboard goes back to the screen, and the game runs again
+        canvas.focus();
+        sendKey("keydown", code);
+        setTimeout(function () { sendKey("keyup", code); }, 60);
+      });
+    }
+  });
+
+  // ---- pause while the emulator is not visible ----
+  // Visible, the game pauses only when asked (P / Pause). Behind another tab
+  // it stops, sound and all, and goes on when the emulator shows again.
+
+  var pauseWhenHidden = state.pauseWhenHidden !== false;
+  var panelVisible = true; // from the extension: VS Code does not tell the page
+  var hiddenPaused = false;
+
+  function setHiddenPause(on) {
+    if (on === hiddenPaused) return;
+    hiddenPaused = on;
+    try {
+      if (on) Module.pauseMainLoop(); else Module.resumeMainLoop();
+    } catch (e) {
+      console.warn("pause/resume:", e);
+    }
+    // the audio callback would go on playing what is queued: stop it too
+    var ac = Module.SDL3 && Module.SDL3.audioContext;
+    if (ac) {
+      var p = on ? ac.suspend() : ac.resume();
+      if (p && p.catch) p.catch(function () { /* not allowed yet: a key or click resumes it */ });
+    }
+  }
+
+  function updateHiddenPause() {
+    if (!ready) return; // no main loop before that
+    setHiddenPause(pauseWhenHidden && (!panelVisible || document.hidden));
+  }
+
+  document.addEventListener("visibilitychange", updateHiddenPause);
 
   // ---- keyboard focus ----
 
